@@ -64,8 +64,12 @@ def shorten(vector):
     return array.array("f", (x / norm for x in head))
 
 
-def embed(text, timeout=120, url=None):
-    """One vector for a text, from the embedding server (the notes instance by default)."""
+def embed(text, timeout=300, url=None):
+    """One vector for a text, from the embedding server (the notes instance by default).
+
+    Notes are embedded on mimir's CPU: a full 8,000-character note took 70 s there
+    (2026-12-01), so the default leaves room. A note that timed out would come first
+    again on every round and hold up every note after it."""
     request = urllib.request.Request(
         (url or URL) + "/v1/embeddings",
         data=json.dumps({"model": MODEL, "input": text[:MAX_CHARS]}).encode(),

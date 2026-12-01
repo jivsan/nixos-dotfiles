@@ -3,7 +3,7 @@
 # pearl (prl) mining on the 4060 ti for my kryptex account (pool.kryptex.com, paid out as btc/usdt).
 # krig is kryptex's own miner (0% fee, closed source), so it runs as a throwaway user in a tight sandbox.
 # the card is shared: krig-yield stops the miner as soon as anything else computes on the card or holds
-# more than 1 gb (comfyui, octane, embeddings, whisper, blender tests) and starts it again after 5 idle minutes.
+# more than 1 gb (comfyui, octane, whisper, blender tests) and starts it again after 5 idle minutes.
 # stop mining: sudo systemctl stop krig-yield (takes the miner with it), start: sudo systemctl start krig-yield
 # my kryptex username (krx…) is in /var/lib/secrets/krig-user on this box (root 0600), never in git
 let
