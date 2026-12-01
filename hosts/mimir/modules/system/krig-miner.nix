@@ -18,17 +18,17 @@ let
   # new release: bump the version, set hash = lib.fakeHash, the first build prints the right one
   krig = pkgs.stdenv.mkDerivation rec {
     pname = "krig-miner";
-    version = "1.6.0";
+    version = "1.8.2";
     src = pkgs.fetchurl {
       url = "https://github.com/kryptex/krig-miner/releases/download/v${version}/krig-miner-${version}-linux-x64.tar.gz";
-      hash = "sha256-kTc4jVxL+4Q73ou5bjdpVEaSTfwATrPedqcf0ZVuSgQ=";
+      hash = "sha256-ehBMPbo6Qbl4f8Q0E/DO2q542rQoSrhWYzghFhY0wB0=";
     };
     sourceRoot = ".";
     nativeBuildInputs = [ pkgs.autoPatchelfHook ];
     # it loads openssl (for the ssl pool) and the driver's libcuda itself, so both go on its library path
     runtimeDependencies = [ (lib.getLib pkgs.openssl) ];
     appendRunpaths = [ "${pkgs.addDriverRunpath.driverLink}/lib" ];
-    # only the miner: the other file in the tarball is for intel arc cards
+    # only the miner: the rest of the tarball is an example script and a library for intel arc cards
     installPhase = "install -Dm755 krig-miner $out/bin/krig-miner";
     meta.license = lib.licenses.unfree;
   };
