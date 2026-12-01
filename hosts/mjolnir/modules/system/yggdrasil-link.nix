@@ -1,4 +1,4 @@
-{ lib, pkgs, ... }:
+{ lib, pkgs, pkgs-unstable, ... }:
 
 # hermes on yggdrasil reaches mjolnir two ways: mcp servers over ssh with a key that starts
 # nothing else, and claude's skills, notes and context pushed from here with `claude-to-yggdrasil`
@@ -26,7 +26,8 @@ let
       blender) exec uvx --from "git+https://projects.blender.org/lab/blender_mcp.git#subdirectory=mcp" blender-mcp ;;
       wowx) cd /home/christina/projects/testwowexportai && exec node mcp.js ;;
       dotfiles) worktree || exit 1; exec ${pkgs.mcp-server-filesystem}/bin/mcp-server-filesystem ${hermesTree} ;;
-      dotfiles-git) worktree || exit 1; exec ${pkgs.mcp-server-git}/bin/mcp-server-git --repository ${hermesTree} ;;
+      # 26.05's mcp-server-git (2026.1.26) is marked insecure (CVE-2026-134465), unstable's has the fix. back to pkgs once 26.05 has it
+      dotfiles-git) worktree || exit 1; exec ${pkgs-unstable.mcp-server-git}/bin/mcp-server-git --repository ${hermesTree} ;;
     esac
     echo "this key only starts the blender, wowx, dotfiles or dotfiles-git MCP servers" >&2
     exit 1
