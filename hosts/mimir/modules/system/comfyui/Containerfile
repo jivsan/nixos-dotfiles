@@ -1,8 +1,9 @@
-# ComfyUI for mimir's RTX 5070 Ti (Blackwell, sm_120).
+# ComfyUI for mimir's card: the GTX 1070 (Pascal, sm_61) until the two Tesla V100s (Volta, sm_70) come.
 #
-# torch tracks mjolnir's pin (2.11.0+cu128), as do the ComfyUI/Manager
+# torch tracks mjolnir's pin (2.11.0), as do the ComfyUI/Manager
 # versions — the two hosts share one model library on odyn, and matching
-# versions keep workflows portable between them.
+# versions keep workflows portable between them. mimir takes the cu126 build of
+# it: the cu128 wheels dropped Pascal and Volta (cu126 keeps them up to torch 2.14).
 #
 # Build on mimir:  ./build.sh   → localhost/comfyui:<version>
 # (Self-built local image = pinned by construction; nothing is pulled at runtime.)
@@ -13,13 +14,13 @@ ARG COMFYUI_VERSION=v0.28.2
 ARG IMPACT_PACK_VERSION=8.28
 ARG IMPACT_SUBPACK_VERSION=1.3.4
 ARG MANAGER_VERSION=4.2.2
-ARG TORCH_INDEX=https://download.pytorch.org/whl/cu128
+ARG TORCH_INDEX=https://download.pytorch.org/whl/cu126
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git libgl1 libglib2.0-0 \
  && rm -rf /var/lib/apt/lists/*
 
-# Constraints stop any transitive dep from silently replacing the cu128 torch.
+# Constraints stop any transitive dep from silently replacing the cu126 torch.
 # If a future ComfyUI needs newer torch, the build fails loudly here instead.
 RUN printf 'torch==2.11.0\ntorchvision==0.26.0\ntorchaudio==2.11.0\n' > /tmp/constraints.txt \
  && pip install --no-cache-dir --extra-index-url ${TORCH_INDEX} \

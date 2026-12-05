@@ -1,6 +1,7 @@
 { config, pkgs, ... }:
 
-# the same nvidia driver on mjolnir (rtx 5070 ti) and mimir (rtx 4060 ti): the stable branch on the open module
+# mjolnir's nvidia driver (rtx 5070 ti): the stable branch on the open module. mimir imports this too but
+# overrides it with the 580 legacy branch, closed module (hosts/mimir/modules/system/nvidia.nix)
 {
   hardware.nvidia = {
     modesetting.enable = true;

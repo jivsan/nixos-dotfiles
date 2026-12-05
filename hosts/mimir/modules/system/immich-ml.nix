@@ -19,6 +19,9 @@ in
 
     volumes = [
       "/var/lib/immich-ml-cache:/cache"
+      # immich picks the tensorrt-rtx provider whenever it is installed and drops plain cuda, but
+      # tensorrt-rtx needs a turing (rtx 20) or newer card: on the 1070 and the v100s it must not load (immich issue 32767)
+      "${pkgs.writeText "no-trt-rtx.py" "raise ImportError('no tensorrt-rtx on pascal or volta')"}:/opt/venv/lib/python3.13/site-packages/onnxruntime_ep_nv_tensorrt_rtx/__init__.py:ro"
     ];
 
     environment = {
