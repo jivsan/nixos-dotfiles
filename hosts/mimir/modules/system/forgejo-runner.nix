@@ -2,7 +2,7 @@
 
 # the forgejo actions runners for git.oryxserver.org (yggdrasil). jobs from .forgejo/workflows run as a
 # plain user straight on this box: they build the hosts and upload the result to the nix cache.
-# one runner per repo, each registered with its own token, so a token only reaches its own repo.
+# one runner per repo, each with its own token, so a token only reaches its own repo.
 # ci has its own nix store on brunnr, with its temp files and caches. only the build folders are on the
 # boot disk (nvme): unpacking and compiling is lots of small files, slow on the spinning disks, and nix
 # deletes each folder when its build ends
@@ -11,16 +11,18 @@ let
   builds = "/var/lib/ci-builds";   # on the nvme: nix unpacks and compiles here, the result goes into ci's store
   gib = n: toString (n * 1024 * 1024 * 1024);
 
-  # runner -> its token file (TOKEN=<registration token>, root 0600)
+  # runner -> its uuid in forgejo. its token is in /var/lib/secrets/forgejo-runner-<name>.runner-token
+  # (root 0600, just the token). both came from each runner's old .runner file when 26.11 dropped
+  # registration tokens (2026-12-11)
   runners = {
-    mimir = "/var/lib/secrets/forgejo-runner-token";                    # jivsan/nixos-dotfiles
-    modgud = "/var/lib/secrets/forgejo-runner-token-modgud-vps-nix";
-    helheim = "/var/lib/secrets/forgejo-runner-token-talos-helheim";
+    mimir = "e85caeb7-a50e-4f4b-8e31-4eb082a8c75b";      # jivsan/nixos-dotfiles
+    modgud = "62a93a80-6bb6-4aa6-94bd-77109389d1fd";     # jivsan/modgud-vps-nix
+    helheim = "88388873-bd6c-4fe4-913d-875691f297cd";    # jivsan/talos-helheim
     # jivsan/wowsims-image. its build runs wowsims' code (a new upstream commit every week), only ever
     # inside a bubblewrap sandbox: no network, no tokens, nothing of this box but its own work folder,
     # so it can't reach ncps' uploads on localhost, ci's store or the other runners' files (that repo's
     # scripts/build.sh). its push is a step of its own that runs nothing of wowsims
-    wowsims = "/var/lib/secrets/forgejo-runner-token-wowsims-image";
+    wowsims = "3d5cc476-f968-441e-abed-dd719d31def3";
   };
 in
 {
@@ -30,23 +32,26 @@ in
     options = [ "nofail" ];
   };
 
-  # a fixed user instead of a dynamic one, so the files in ci's store keep their owner
+  # a fixed user instead of a dynamic one, so the files in ci's store keep their owner.
+  # it keeps its old name from before 26.11, ci's store belongs to it
   users.users.gitea-runner = {
     isSystemUser = true;
     group = "gitea-runner";
   };
   users.groups.gitea-runner = { };
 
-  services.gitea-actions-runner = {
-    package = pkgs.forgejo-runner;
-    instances = lib.mapAttrs (name: tokenFile: {
+  services.forgejo-runner = {
+    instances = lib.mapAttrs (name: uuid: {
       enable = true;
-      name = if name == "mimir" then "mimir" else "mimir-${name}";
-      url = "https://git.oryxserver.org";
-      inherit tokenFile;
-      labels = [ "nixos:host" ];
       hostPackages = with pkgs; [ bash coreutils findutils gnugrep gnused gitMinimal nix ];
+      # systemd hands the token to the runner (LoadCredential), it never goes in the nix store
+      secrets.server.connections.default.token_url = "/var/lib/secrets/forgejo-runner-${name}.runner-token";
       settings = {
+        server.connections.default = {
+          url = "https://git.oryxserver.org";
+          inherit uuid;
+        };
+        runner.labels = [ "nixos:host" ];
         runner.capacity = 1;
         runner.timeout = "6h";
         runner.envs = {
@@ -60,10 +65,12 @@ in
     }) runners;
   };
 
-  systemd.services = lib.mapAttrs' (name: _: lib.nameValuePair "gitea-runner-${name}" {
+  systemd.services = lib.mapAttrs' (name: _: lib.nameValuePair "forgejo-runner-${name}" {
     unitConfig.RequiresMountsFor = [ ci ];
     serviceConfig = {
       DynamicUser = lib.mkForce false;
+      User = "gitea-runner";
+      Group = "gitea-runner";
       PrivateTmp = true;
       ReadWritePaths = [ ci builds ];
       ExecStartPre = [

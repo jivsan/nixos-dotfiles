@@ -146,7 +146,7 @@ if mimir is off a rebuild waits 5 seconds, then goes to cache.nixos.org as befor
 
 ## the runner (mimir)
 
-`hosts/mimir/modules/system/forgejo-runner.nix`: `forgejo-runner` as `gitea-runner-mimir.service`, label
+`hosts/mimir/modules/system/forgejo-runner.nix`: `forgejo-runner` as `forgejo-runner-mimir.service`, label
 `nixos:host`, so jobs run as the user `gitea-runner` straight on mimir (no container) with nix. one job at a time,
 6 h limit, idle cpu and io priority and 4 jobs × 8 cores at most, so comfyui, the llm and octane come first.
 
@@ -158,28 +158,24 @@ gives every job `NIX_CONFIG=store = /srv/ci-store`, and nix's temp files (`TMPDI
 are in there too. so building all six hosts never fills mimir's boot disk. nix cleans that store by itself when
 less than 60G of its 300G is free (`min-free`, until 120G are free). mimir's own `/nix/store` only holds mimir.
 
-the runner is a fixed system user, not a dynamic one, so the files in that store keep their owner. its state
-folder `/var/lib/gitea-runner` still belongs to uid 65534 on disk (from when it was dynamic); systemd mounts it
-id-mapped for the service, so that's fine.
+the runner is a fixed system user (`gitea-runner`, its name from before 26.11), not a dynamic one, so the files
+in that store keep their owner. its state folder is `/var/lib/forgejo-runner/<name>`. `/var/lib/gitea-runner` is
+left over from before 26.11.
 
-it is registered for this repo only, so other repos can't run jobs on mimir. to register it again with a new token:
+it is registered for this repo only, so other repos can't run jobs on mimir. since 26.11 a runner is a uuid
+(in `forgejo-runner.nix`) and a token in `/var/lib/secrets/forgejo-runner-<name>.runner-token` (root 0600, just
+the token), which systemd hands to the runner. both came from the old `.runner` files when i moved to 26.11
+(2026-12-11). registration tokens are gone: a new runner needs a new uuid and token pair from forgejo
+(<https://forgejo.org/docs/latest/admin/actions/registration/>), then `sudo systemctl restart forgejo-runner-mimir`.
 
-```sh
-# on yggdrasil
-sudo -u forgejo env FORGEJO_WORK_DIR=/var/lib/forgejo FORGEJO_CUSTOM=/mnt/appdata/forgejo/custom \
-  forgejo actions generate-runner-token --scope jivsan/nixos-dotfiles
-# on mimir: put TOKEN=<that token> in /var/lib/secrets/forgejo-runner-token (root 0600), then
-sudo systemctl restart gitea-runner-mimir     # a changed token makes it register again
-```
-
-my private repo `modgud-vps-nix` (the modgud vps) has its own runner, `gitea-runner-modgud` (shows as `mimir-modgud`
-in forgejo), with its own token in `/var/lib/secrets/forgejo-runner-token-modgud-vps-nix`. same box, same ci store,
-same cache, but each token only reaches its own repo. same steps with `--scope jivsan/modgud-vps-nix`, that file and
-`sudo systemctl restart gitea-runner-modgud`.
+my private repo `modgud-vps-nix` (the modgud vps) has its own runner, `forgejo-runner-modgud` (shows as `mimir-modgud`
+in forgejo), with its own token in `/var/lib/secrets/forgejo-runner-modgud.runner-token`. same box, same ci store,
+same cache, but each token only reaches its own repo. same steps, that file and
+`sudo systemctl restart forgejo-runner-modgud`.
 
 `wowsims-image` (my image of wowsims forever, built from wowsims' source) has its own runner too,
-`gitea-runner-wowsims` (`mimir-wowsims` in forgejo), token in `/var/lib/secrets/forgejo-runner-token-wowsims-image`,
-the same steps with `--scope jivsan/wowsims-image`. it is the first repo here whose build runs code that isn't mine
+`forgejo-runner-wowsims` (`mimir-wowsims` in forgejo), token in `/var/lib/secrets/forgejo-runner-wowsims.runner-token`,
+the same steps. it is the first repo here whose build runs code that isn't mine
 (wowsims' makefile and its npm and go packages, a new master every week), and every runner is the same user
 `gitea-runner`: that user can upload to ncps on localhost, write ci's store and read the other runners' tokens. so
 that repo's `scripts/build.sh` runs all of wowsims' code in a bubblewrap sandbox with no network, no tokens and
@@ -192,7 +188,7 @@ nothing but its own work folder, and the push is a step of its own that runs not
 curl http://10.0.20.18:5000/nix-cache-info                         # from any of my hosts
 curl http://10.0.20.18:5000/pubkey                                  # must be mimir-nixcache-1:7VO4…
 nix path-info --store http://10.0.20.18:5000 /run/current-system    # is this host's system in the cache?
-systemctl status ncps nginx gitea-runner-mimir                      # on mimir
+systemctl status ncps nginx forgejo-runner-mimir                    # on mimir
 zfs list -r -o name,used,quota brunnr                       # on mimir: the cache, its small index, ci's store
 journalctl -u renovate -n 50                                        # on yggdrasil; run it now: sudo systemctl start renovate
 ```
@@ -216,7 +212,7 @@ when the cache stops answering.
 - **ncps won't start after a first deploy or a new pool** ("unable to open database file"): the folders got their
   owner before the datasets were mounted. `sudo systemd-tmpfiles --create && sudo systemctl restart ncps`.
 - **a disk in brunnr dies**: the pool is gone, nothing else. `sudo zpool destroy brunnr` if it's still listed, make
-  it again as above with the disks left, then `sudo systemctl restart ncps gitea-runner-mimir`.
+  it again as above with the disks left, then `sudo systemctl restart ncps forgejo-runner-mimir`.
 - **ci's store is broken or too big**: stop the runner, `sudo zfs destroy brunnr/ci-store`, make it again as above,
   deploy mimir (or start the runner). the next jobs download everything again from the cache.
 - **a new signing key** (the old one leaked or got lost): make a key with a new name (`mimir-nixcache-2`), add its

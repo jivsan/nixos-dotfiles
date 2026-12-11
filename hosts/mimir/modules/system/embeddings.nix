@@ -8,16 +8,20 @@ let
   };
   notesPort = 8081;   # heimdall's embedder: one vector per note
   queryPort = 8082;   # heimdall's bridge: one vector per question
-  common = [
-    "--embedding"
-    "--pooling" "last"            # Qwen3 puts the meaning in the last token
-    "--alias" "Qwen3-Embedding-4B-Q8_0"   # keep in sync with MUNINN_EMBED_MODEL in heimdall's embed.py
-    "--parallel" "1"
-  ];
+  # llama-server flags, as the settings of services.llama-cpp (26.11)
+  common = {
+    host = "0.0.0.0";
+    model = "${model}";
+    embedding = true;
+    pooling = "last";                     # Qwen3 puts the meaning in the last token
+    alias = "Qwen3-Embedding-4B-Q8_0";    # keep in sync with MUNINN_EMBED_MODEL in heimdall's embed.py
+    parallel = 1;
+  };
   # an input is embedded in one pass, so it must fit the batch
-  window = n: [ "--ctx-size" (toString n) "--batch-size" (toString n) "--ubatch-size" (toString n) ];
-  queryFlags = [ "--host" "0.0.0.0" "--port" (toString queryPort) "-m" model ]
-    ++ common ++ window 2048 ++ [ "--threads" "8" ];
+  window = n: { ctx-size = n; batch-size = n; ubatch-size = n; };
+  # the question server is a unit of its own, so it gets the same flags as a list
+  toArgs = lib.cli.toCommandLine (name: { option = "--${name}"; sep = null; explicitBool = false; });
+  queryFlags = toArgs (common // window 2048 // { port = queryPort; threads = 8; });
   # the first request pages the model in (25 s under load), so pay that here,
   # not on the first question
   warmUp = pkgs.writeShellScript "llama-cpp-query-warm-up" ''
@@ -31,25 +35,22 @@ let
 in
 {
   # embeddings for vault search and note placement, only heimdall calls /v1/embeddings here.
-  # both run on the cpu. notes used the card until 2026-12-01, but the pearl miner (krig-miner.nix)
-  # keeps 5.4 of its 8 gb, so the notes server crashed out of memory every time it woke up.
-  # on the cpu an 8,000-char note takes ~50 s (0.15 s on the card), fine for the few notes a day,
-  # and questions take 0.5 s
+  # notes are on the card again since the miner is off (2026-12-04): an 8,000-char note in well
+  # under a second, ~50 s on the cpu. questions stay on the cpu (0.5 s, no vram)
   services.llama-cpp = {
     enable = true;
-    package = pkgs.llama-cpp;
-    inherit model;
-    host = "0.0.0.0";
-    port = notesPort;
-    extraFlags = common ++ window 8192 ++ [
-      "--threads" "16"                 # the physical cores
-      # after 2 idle minutes it gives back its ~6 gb of ram. the model file stays in the page
-      # cache (the question server maps the same one), so waking up is quick
-      "--sleep-idle-seconds" "120"
-    ];
+    # cuda build for mimir's cards only (cudaCapabilities in nvidia.nix)
+    package = pkgs.llama-cpp.override { cudaSupport = true; };
+    settings = common // window 8192 // {
+      port = notesPort;
+      threads = 16;                       # the physical cores, for whatever doesn't fit the card
+      # the card is shared with comfyui, immich and the octane node: -ngl stays auto, so --fit only
+      # loads what fits (1 gb margin), and after 2 idle minutes it lets go of the card
+      sleep-idle-seconds = 120;
+    };
   };
 
-  # second instance for questions only, on the cpu build: llama-server runs all slots in
+  # second instance for questions only, on the cpu build (pkgs.llama-cpp): llama-server runs all slots in
   # one pass, so a question sent above would wait for the note being embedded
   systemd.services.llama-cpp-query = {
     description = "LLaMA C++ server: question embeddings for the muninn bridge";

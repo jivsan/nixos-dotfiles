@@ -6,7 +6,8 @@
     defaults = {
       email = "chrsol3@gmail.com";
       dnsProvider = "cloudflare";
-      dnsPropagationCheck = true;
+      # lego waits until cloudflare's own nameservers serve the challenge (26.11 split dnsPropagationCheck)
+      dnsAuthoritativePropagationCheck = true;
     };
 
     certs."oryxserver.org" = {
