@@ -5,6 +5,11 @@
   # headless nvidia compute, no desktop
   nixpkgs.config.allowUnfree = true;
 
+  # cuda 13 (26.11's default) has no pascal (1070) or volta (v100), so mimir stays on cuda 12,
+  # and cuda builds like llama.cpp target just these two cards
+  nixpkgs.overlays = [ (final: prev: { cudaPackages = final.cudaPackages_12; }) ];
+  nixpkgs.config.cudaCapabilities = [ "6.1" "7.0" ];
+
   services.xserver.videoDrivers = [ "nvidia" ];   # loads the driver, doesn't start x
 
   hardware.nvidia = {
