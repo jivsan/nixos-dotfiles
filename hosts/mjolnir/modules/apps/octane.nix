@@ -5,12 +5,14 @@
 let
   octaneBase = "/opt/octane";
   octaneLibs = import ../../../../modules/apps/octane-libs.nix { inherit config; };
+  octaneProfile = import ../../../../modules/apps/octane-zlib.nix { inherit pkgs; };
 
   # the server's RUNPATH points at otoy's build tree, so the run script sets LD_LIBRARY_PATH.
   # /etc/OctaneRender is bound to a dir i can write, so the in-app cuDNN download works and stays
   octane-server = pkgs.buildFHSEnv {
     name = "octane-server";
     targetPkgs = octaneLibs;
+    profile = octaneProfile;
     extraBwrapArgs = [ "--bind ${octaneBase}/etc /etc/OctaneRender" ];
     runScript = pkgs.writeShellScript "octane-server-run" ''
       # Single instance. A second server starts a second OTOY session while the

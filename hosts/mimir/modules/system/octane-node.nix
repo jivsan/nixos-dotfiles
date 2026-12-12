@@ -14,6 +14,7 @@ let
   outOfCoreGb = 16;
   nodeUser = "christina";  # the otoy sign-in lives in this user's ~/.OctaneRender
   octaneLibs = import ../../../../modules/apps/octane-libs.nix { inherit config; };
+  octaneProfile = import ../../../../modules/apps/octane-zlib.nix { inherit pkgs; };
 
   # octane keeps its downloads (cudnn) in /etc/OctaneRender, but the fhs sandbox has
   # its own /etc, so a writable dir is bound there (same as mjolnir's octane.nix)
@@ -23,6 +24,7 @@ let
   octane-node-env = pkgs.buildFHSEnv {
     name = "octane-node-env";
     targetPkgs = octaneLibs;
+    profile = octaneProfile;
     extraBwrapArgs = etcBind;
     runScript = "bash";
   };
@@ -32,6 +34,7 @@ let
   octane-standalone = pkgs.buildFHSEnv {
     name = "octane-standalone";
     targetPkgs = octaneLibs;
+    profile = octaneProfile;
     extraBwrapArgs = etcBind;
     runScript = pkgs.writeShellScript "octane-standalone-run" ''
       export LD_LIBRARY_PATH="${standaloneBase}:${standaloneBase}/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
