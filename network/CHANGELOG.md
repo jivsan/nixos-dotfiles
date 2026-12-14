@@ -5,6 +5,20 @@ is kept in sync with the switch; this log records **what changed and why**.
 
 ---
 
+## 2026-12-14 — Et35/1 = garm's 40G card
+
+**Why:** both of garm's onboard 10G ports stopped giving a link after a RAM swap (the cable and
+Et13 are fine, the fault is on garm's board), so garm gets one of the ConnectX-3 40G cards I
+already had planned for it. My words: "yes do what is neccesary".
+
+**Changed:** Et35/1 described `garm-40g`, `speed forced 40gfull`, trunk with VLANs 20 and 50
+tagged like Et13, portfast. It was empty before. Et13 is unchanged. Only one of the two may have
+a cable in: garm's bridge has no spanning tree, so both at once could make a loop.
+
+**How checked:** applied in session `et35-garm` with a 5-minute commit timer; the same ten ports
+were connected before and after, fenrir and odyn answered ping. Then confirmed and `write memory`.
+The link itself isn't tested yet, the card isn't in.
+
 ## 2026-11-10 — Et14 (fenrir) becomes a trunk like Et13
 
 **Why:** Proxmox is installed on fenrir, so its 10G port moves to the same layout as garm's:
