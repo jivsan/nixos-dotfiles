@@ -1,4 +1,5 @@
 local cmp = require("cmp")
+local function ai() return require("minuet.virtualtext").action end
 
 cmp.setup({
     preselect = cmp.PreselectMode.Item,
@@ -13,10 +14,15 @@ cmp.setup({
         ["<C-f>"] = cmp.mapping.scroll_docs(4),
         ["<C-u>"] = cmp.mapping.scroll_docs(-4),
         ["<Tab>"] = cmp.mapping(function(fallback)
-            if cmp.visible() then cmp.select_next_item() else fallback() end
+            -- grey ai text first, then the menu, then a normal tab
+            if ai().is_visible() then ai().accept()
+            elseif cmp.visible() then cmp.select_next_item()
+            else fallback() end
         end, { "i", "s" }),
         ["<S-Tab>"] = cmp.mapping(function()
-            if cmp.visible() then cmp.select_prev_item() end
+            -- only the first line of the grey ai text
+            if ai().is_visible() then ai().accept_line()
+            elseif cmp.visible() then cmp.select_prev_item() end
         end, { "i", "s" }),
     }),
     sources = {

@@ -37,4 +37,4 @@ end
 
 vim.keymap.set("n", "<leader>qq", function()
     reformat_parenthesized_content()
-end)
+end, { desc = "One argument per line" })

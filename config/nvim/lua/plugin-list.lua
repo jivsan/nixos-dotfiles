@@ -19,4 +19,9 @@ return {
     "ojroques/vim-oscyank",
     "kkoomen/vim-doge",
     "captbaritone/better-indent-support-for-php-with-html",
+    "folke/which-key.nvim",
+    "lewis6991/gitsigns.nvim",
+    "folke/snacks.nvim",
+    "windwp/nvim-autopairs",
+    "milanglacier/minuet-ai.nvim",
 }

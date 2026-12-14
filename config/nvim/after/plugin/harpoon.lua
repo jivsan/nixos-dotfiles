@@ -1,10 +1,10 @@
 local harpoon = require("harpoon")
 harpoon:setup()
 
-vim.keymap.set("n", "<leader>a", function() harpoon:list():add() end)
-vim.keymap.set("n", "<C-e>", function() harpoon.ui:toggle_quick_menu(harpoon:list()) end)
-vim.keymap.set("n", "<C-p>", function() harpoon:list():prev() end)
-vim.keymap.set("n", "<C-n>", function() harpoon:list():next() end)
+vim.keymap.set("n", "<leader>a", function() harpoon:list():add() end, { desc = "Harpoon: pin this file" })
+vim.keymap.set("n", "<C-e>", function() harpoon.ui:toggle_quick_menu(harpoon:list()) end, { desc = "Harpoon: my pinned files" })
+vim.keymap.set("n", "<C-p>", function() harpoon:list():prev() end, { desc = "Harpoon: previous" })
+vim.keymap.set("n", "<C-n>", function() harpoon:list():next() end, { desc = "Harpoon: next" })
 
 vim.keymap.set("n", "<leader>fl", function()
     local conf = require("telescope.config").values
@@ -18,4 +18,4 @@ vim.keymap.set("n", "<leader>fl", function()
         previewer = conf.file_previewer({}),
         sorter = conf.generic_sorter({}),
     }):find()
-end, { desc = "Open harpoon window" })
+end, { desc = "Pinned files, with preview" })

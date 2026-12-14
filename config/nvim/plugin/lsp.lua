@@ -38,19 +38,22 @@ vim.api.nvim_create_autocmd('LspAttach', {
     callback = function(args)
         local client = assert(vim.lsp.get_client_by_id(args.data.client_id))
         local buf    = args.buf
-        local map    = function(mode, lhs, rhs) vim.keymap.set(mode, lhs, rhs, { buffer = buf }) end
+        -- nowait: neovim has its own grn, gra, grr..., so a plain gr waited a second for a next key
+        local map    = function(mode, lhs, rhs, desc)
+            vim.keymap.set(mode, lhs, rhs, { buffer = buf, desc = desc, nowait = true })
+        end
 
-        map('n', 'K', vim.lsp.buf.hover)
-        map('n', 'gd', vim.lsp.buf.definition)
-        map('n', 'gD', vim.lsp.buf.declaration)
-        map('n', 'gi', vim.lsp.buf.implementation)
-        map('n', 'go', vim.lsp.buf.type_definition)
-        map('n', 'gr', vim.lsp.buf.references)
-        map('n', 'gs', vim.lsp.buf.signature_help)
-        map('n', 'gl', vim.diagnostic.open_float)
-        map('n', '<F2>', vim.lsp.buf.rename)
-        map({ 'n', 'x' }, '<F3>', function() vim.lsp.buf.format({ async = true }) end)
-        map('n', '<F4>', vim.lsp.buf.code_action)
+        map('n', 'K', vim.lsp.buf.hover, 'What is this?')
+        map('n', 'gd', vim.lsp.buf.definition, 'Go to definition')
+        map('n', 'gD', vim.lsp.buf.declaration, 'Go to declaration')
+        map('n', 'gi', vim.lsp.buf.implementation, 'Go to implementation')
+        map('n', 'go', vim.lsp.buf.type_definition, 'Go to the type')
+        map('n', 'gr', vim.lsp.buf.references, 'Where is this used?')
+        map('n', 'gs', vim.lsp.buf.signature_help, 'Arguments of this function')
+        map('n', 'gl', vim.diagnostic.open_float, 'Show the whole error')
+        map('n', '<F2>', vim.lsp.buf.rename, 'Rename everywhere')
+        map({ 'n', 'x' }, '<F3>', function() vim.lsp.buf.format({ async = true }) end, 'Format')
+        map('n', '<F4>', vim.lsp.buf.code_action, 'Fixes for this')
 
         if client:supports_method('textDocument/documentHighlight') then
             local highlight_augroup = vim.api.nvim_create_augroup('my.lsp.highlight', { clear = false })
@@ -66,7 +69,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
             })
         end
 
-        local excluded_filetypes = { php = true, c = true, cpp = true }
+        local excluded_filetypes = { php = true, c = true, cpp = true, nix = true, yaml = true, sh = true, python = true }
         if not client:supports_method('textDocument/willSaveWaitUntil')
             and client:supports_method('textDocument/formatting')
             and not excluded_filetypes[vim.bo[buf].filetype]
@@ -163,9 +166,12 @@ vim.lsp.config['nil_ls'] = {
     capabilities = caps,
     settings = {
         ['nil'] = {
+            -- f3 only, see excluded_filetypes: my files aren't in its style, a save would rewrite them whole
             formatting = {
-                command = { "alejandra" }
-            }
+                command = { "nixpkgs-fmt" }
+            },
+            -- or it asks to download flake inputs every time i open a nix file
+            nix = { flake = { autoArchive = false } },
         }
     }
 }
@@ -263,6 +269,33 @@ vim.lsp.config['templ'] = {
     capabilities = caps,
 }
 
+vim.lsp.config['bashls'] = {
+    cmd = { 'bash-language-server', 'start' },
+    filetypes = { 'sh', 'bash' },
+    root_markers = { '.git' },
+    capabilities = caps,
+}
+
+vim.lsp.config['yamlls'] = {
+    cmd = { 'yaml-language-server', '--stdio' },
+    filetypes = { 'yaml' },
+    root_markers = { '.git' },
+    capabilities = caps,
+    settings = {
+        redhat = { telemetry = { enabled = false } },
+        -- no warnings about the order of keys
+        yaml = { keyOrdering = false, validate = true },
+    },
+}
+
+vim.lsp.config['basedpyright'] = {
+    cmd = { 'basedpyright-langserver', '--stdio' },
+    filetypes = { 'python' },
+    root_markers = { 'pyproject.toml', 'setup.py', '.git' },
+    capabilities = caps,
+    settings = { basedpyright = { analysis = { typeCheckingMode = 'basic' } } },
+}
+
 vim.filetype.add({
     extension = {
         h = 'c',
@@ -274,7 +307,9 @@ vim.filetype.add({
 
 ---@diagnostic disable-next-line: invisible
 for name, _ in pairs(vim.lsp.config._configs) do
-    if name ~= '*' then
+    local cmd = vim.lsp.config[name] and vim.lsp.config[name].cmd
+    -- only the servers this machine has
+    if name ~= '*' and type(cmd) == 'table' and vim.fn.executable(cmd[1]) == 1 then
         vim.lsp.enable(name)
     end
 end

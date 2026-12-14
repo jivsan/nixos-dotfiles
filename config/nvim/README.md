@@ -1,117 +1,234 @@
-# Neovim Keybinds Documentation
+# my neovim keys
 
-This document provides a simple and organized overview of all the custom keybinds defined in my Neovim configuration.
+leader is space. press space and wait, which-key shows what comes next. `Space f k` searches all keys.
 
-## General Keybinds
+## learn these first
 
-| Mode | Key             | Action                                                                                      |
-|------|-----------------|---------------------------------------------------------------------------------------------|
-| `n`  | `<leader>cd`    | Open Ex mode (`:Ex`)                                                                        |
-| `n`  | `J`             | Join lines while keeping the cursor in place                                                |
-| `n`  | `<C-d>`         | Scroll half-page down and keep the cursor centered                                          |
-| `n`  | `<C-u>`         | Scroll half-page up and keep the cursor centered                                            |
-| `n`  | `n`             | Move to next search result and keep it centered                                             |
-| `n`  | `N`             | Move to previous search result and keep it centered                                         |
-| `n`  | `Q`             | Disable Ex mode                                                                             |
-| `n`  | `<C-k>`         | Jump to next quickfix entry and keep it centered                                            |
-| `n`  | `<C-j>`         | Jump to previous quickfix entry and keep it centered                                        |
-| `n`  | `<leader>k`     | Jump to next location entry and keep it centered                                            |
-| `n`  | `<leader>j`     | Jump to previous location entry and keep it centered                                        |
-| `i`  | `<C-c>`         | Exit insert mode (acts like `Esc`)                                                          |
-| `n`  | `<leader>x`     | Make current file executable (`chmod +x`)                                                   |
-| `n`  | `<leader>u`     | Toggle Undotree                                                                             |
-| `n`  | `<leader>rl`    | Reload the Neovim config (`~/.config/nvim/init.lua`)                                        |
-| `n`  | `<leader><leader>` | Source the current file (`:so`)                                                          |
+| key | what it does |
+|---|---|
+| `Space` | wait a moment: shows what you can press next |
+| `i → Esc` | type text, then go back to moving around |
+| `Space f f` | open a file by typing part of its name |
+| `Space f w` | find text in all files |
+| `g d → Ctrl-o` | jump to where a thing is defined, then back |
+| `K` | what is this? (docs for the word under the cursor) |
+| `c i w` | change the word you are on |
+| `u / Ctrl-r` | undo / redo |
+| `g c c` | turn this line into a comment, and back |
+| `] d → F4` | go to the next error, then see the fixes it offers |
+| `Space w` | save |
+| `Space f k` | forgot a key? search all of them |
 
----
+## ai suggestions
 
-## Visual Mode Keybinds
+grey text while you type, when mimir's AI is running
 
-| Mode | Key             | Action                                                                                      |
-|------|-----------------|---------------------------------------------------------------------------------------------|
-| `v`  | `J`             | Move selected block down                                                                    |
-| `v`  | `K`             | Move selected block up                                                                      |
-| `x`  | `<leader>p`     | Paste without overwriting clipboard                                                         |
-| `v`  | `<leader>y`     | Yank into system clipboard (even on SSH)                                                    |
+| key | what it does |
+|---|---|
+| `Tab` | take the whole grey suggestion |
+| `Shift-Tab` | take only its first line |
+| `Space i` | AI on / off |
+| `keep typing` | ignores the suggestion |
 
----
+## modes
 
-## Linting and Formatting
+normal = move and command, insert = type, visual = select
 
-| Mode | Key             | Action                                                                                      |
-|------|-----------------|---------------------------------------------------------------------------------------------|
-| `n`  | `<leader>cc`    | Run `php-cs-fixer` to lint and format PHP files                                             |
-| `n`  | `<F3>`          | Format code (`LSP`)                                                                         |
+| key | what it does |
+|---|---|
+| `Esc` | back to normal mode (Ctrl-c too) |
+| `i / a` | type before / after the cursor |
+| `I / A` | type at the start / end of the line |
+| `o / O` | new line below / above, and type |
+| `v` | select characters |
+| `V` | select whole lines |
+| `Ctrl-v` | select a block (column) |
+| `:q / :q!` | quit / quit without saving |
 
----
+## move
 
-## Telescope Keybinds
+| key | what it does |
+|---|---|
+| `h j k l` | left, down, up, right (arrows work too) |
+| `w / b` | next / previous word |
+| `0 / $` | start / end of the line |
+| `5 j` | 5 lines down: the numbers on the left tell you how many |
+| `g g / G` | top / bottom of the file |
+| `Ctrl-d / Ctrl-u` | half a page down / up |
+| `{ / }` | previous / next empty line |
+| `%` | jump to the matching bracket |
+| `f x` | jump to the next x on this line ( ; repeats ) |
+| `Ctrl-o / Ctrl-i` | back / forward through your jumps |
 
-| Mode | Key             | Action                                                                                      |
-|------|-----------------|---------------------------------------------------------------------------------------------|
-| `n`  | `<leader>ff`    | Find files                                                                                  |
-| `n`  | `<leader>fg`    | Find git-tracked files                                                                      |
-| `n`  | `<leader>fo`    | Open recent files                                                                           |
-| `n`  | `<leader>fq`    | Open quickfix list                                                                          |
-| `n`  | `<leader>fh`    | Open help tags                                                                              |
-| `n`  | `<leader>fb`    | Open buffer list                                                                            |
-| `n`  | `<leader>fs`    | Grep current string                                                                         |
-| `n`  | `<leader>fc`    | Grep instances of the current file name without the extension                               |
-| `n`  | `<leader>fi`    | Find files in Neovim configuration directory (`~/.config/nvim/`)                            |
+## change text
 
----
+verb + thing: d = delete, c = change, y = copy
 
-## Harpoon Integration
+| key | what it does |
+|---|---|
+| `d d / y y` | delete (cut) / copy the line |
+| `p / P` | paste after / before |
+| `c i w / d i w` | change / delete the word |
+| `c i " / c i (` | change what is inside the quotes / brackets |
+| `d a f / y i f` | delete a whole function / copy its inside |
+| `C / D` | change / delete to the end of the line |
+| `x` | delete one character |
+| `.` | do the last change again |
+| `> > / < <` | indent more / less |
+| `J` | join with the next line |
+| `J / K (selected)` | move the selected lines down / up |
+| `g c (selected)` | comment the selected lines |
+| `Space s` | replace this word on the line |
+| `Space d` | delete without touching the clipboard (selected, or + a movement) |
+| `Space p (selected)` | paste over it and keep the clipboard |
+| `Space q q` | put each argument on its own line |
 
-| Mode | Key             | Action                                                                                      |
-|------|-----------------|---------------------------------------------------------------------------------------------|
-| `n`  | `<leader>a`     | Add current file to Harpoon list                                                            |
-| `n`  | `<C-e>`         | Toggle Harpoon quick menu                                                                   |
-| `n`  | `<leader>fl`    | Open Harpoon window with Telescope                                                          |
-| `n`  | `<C-p>`         | Go to previous Harpoon mark                                                                 |
-| `n`  | `<C-n>`         | Go to next Harpoon mark                                                                     |
+## files
 
----
+| key | what it does |
+|---|---|
+| `Space f f` | find a file |
+| `Space f o` | recent files |
+| `Space f b` | files that are open now |
+| `Space f i` | files of this Neovim config |
+| `\` | file tree on the side |
+| `Space c d` | plain file list of this folder |
+| `Space a` | pin this file (Harpoon) |
+| `Ctrl-e` | list of pinned files |
+| `Ctrl-n / Ctrl-p` | next / previous pinned file |
+| `Space f l` | pinned files with preview |
 
-## LSP Keybinds
+## in a search list
 
-| Mode      | Key        | Action                                                                                      |
-|-----------|------------|---------------------------------------------------------------------------------------------|
-| `n`       | `K`        | Show hover information                                                                      |
-| `n`       | `gd`       | Go to definition                                                                            |
-| `n`       | `gD`       | Go to declaration                                                                           |
-| `n`       | `gi`       | Go to implementation                                                                        |
-| `n`       | `go`       | Go to type definition                                                                       |
-| `n`       | `gr`       | Show references                                                                             |
-| `n`       | `gs`       | Show signature help                                                                         |
-| `n`       | `gl`       | Show diagnostics in a floating window                                                       |
-| `n`       | `<F2>`     | Rename symbol                                                                               |
-| `n`, `x`  | `<F3>`     | Format code asynchronously                                                                 |
-| `n`       | `<F4>`     | Show code actions                                                                           |
+after Space f …
 
----
+| key | what it does |
+|---|---|
+| `type` | filters the list |
+| `Ctrl-j / Ctrl-k` | down / up |
+| `Enter` | open |
+| `Ctrl-v / Ctrl-x` | open beside / below |
+| `Ctrl-q` | send everything to the quickfix list |
+| `Esc Esc` | close |
 
-## Miscellaneous
+## in the file tree
 
-| Mode | Key             | Action                                                                                      |
-|------|-----------------|---------------------------------------------------------------------------------------------|
-| `n`  | `<leader>dg`    | Run `DogeGenerate` (comment documentation generation)                                       |
-| `n`  | `<leader>s`     | Replace all instances of the word under the cursor on the current line                      |
+| key | what it does |
+|---|---|
+| `l / h` | open / close folder |
+| `a` | new file (end with / for a folder) |
+| `r` | rename |
+| `d` | delete |
+| `c / m` | copy / move |
+| `H` | show hidden files |
+| `q` | close the tree |
 
----
+## find text
 
-# LSP servers:
+| key | what it does |
+|---|---|
+| `/ text` | find in this file, then n / N for next / previous |
+| `*` | find the word under the cursor |
+| `Esc` | turn the yellow marks off |
+| `Space /` | find in this file, as a list |
+| `Space f w` | find in all files, live |
+| `Space f g` | find in all files, asks first |
+| `Space f s` | find the word under the cursor in all files |
+| `Space f c` | find where this file's name is used |
+| `Ctrl-j / Ctrl-k` | next / previous result in the quickfix list |
+| `Space c o / Space c l` | open / close the quickfix list |
 
-I am migrating my lsp config to /lua/plugins/lsp.lua because nvim v0.11 allows a very minimal debloated way to setup language server protocols. 
+## code (language server)
 
-Below is a running list of what and how to install the lsp's that are going to be configured in this build. I will avoid mason for now because I think its better to have full control over your system, and not outsource it to mason. Just uncommonet `return {` in /plugins/lsp.lua from the original lspconfig if you want to go that route.
+works in Nix, Lua, Bash, YAML, Python and C
 
-1. { lua-language-server } 
-  - refer to distro ( pacman -Ss lua-language-server )
-2. { css-language-server --studio, html-language-server }
-  - npm install -g vscode-langservers-extracted
-3. { intelephense }
-  - npm install -g intelephense
-4. { typescript-language-server }
-  - npm install -g typescript-language-server typescript
+| key | what it does |
+|---|---|
+| `K` | what is this? |
+| `g d` | go to the definition |
+| `g r` | where is this used? |
+| `g i / g o` | go to the implementation / the type |
+| `g D` | go to the declaration |
+| `g s` | arguments of this function |
+| `g O` | outline of this file |
+| `] d / [ d` | next / previous error |
+| `g l` | show the whole error |
+| `Space f d` | all errors and warnings |
+| `F2` | rename it everywhere |
+| `F3` | format (Lua also formats when you save) |
+| `F4` | fixes for this |
+| `Space l i` | is the language server running? |
 
+## completion menu
+
+pops up while you type
+
+| key | what it does |
+|---|---|
+| `Ctrl-n / Ctrl-p` | down / up in the menu (Tab too, when there is no grey text) |
+| `Enter` | take it |
+| `Ctrl-Space` | open the menu |
+| `Ctrl-e` | close the menu |
+| `Ctrl-f / Ctrl-u` | scroll the docs beside it |
+
+## git
+
+coloured marks on the left = changed since the last commit
+
+| key | what it does |
+|---|---|
+| `] c / [ c` | next / previous change |
+| `Space g p` | show what changed here |
+| `Space g r` | undo this change |
+| `Space g b` | who wrote this line |
+| `Space g d` | compare the file with the last commit |
+| `Space g g` | Lazygit |
+
+## in lazygit
+
+| key | what it does |
+|---|---|
+| `a` | stage everything (git add -A) |
+| `Space` | stage only this file |
+| `Enter` | look inside the file, stage single lines |
+| `c` | commit |
+| `P` | push |
+| `p` | pull |
+| `?` | all its keys |
+| `q` | quit |
+
+## windows and terminal
+
+| key | what it does |
+|---|---|
+| `Ctrl-w v / Ctrl-w s` | split beside / below |
+| `Ctrl-h / Ctrl-l` | window to the left / right |
+| `Ctrl-w j / Ctrl-w k` | window below / above |
+| `Ctrl-w q` | close this window |
+| `Space f t` | floating terminal (Esc Esc, then the same key, hides it) |
+| `Esc Esc` | leave typing mode in the terminal |
+
+## the rest
+
+| key | what it does |
+|---|---|
+| `Space f k` | search all keys |
+| `Space ?` | keys that only work in this file |
+| `Space f h` | search Neovim's help |
+| `Space u` | undo history as a tree |
+| `Space y` | copy to your computer through ssh (selected, or + a movement) |
+| `Space x` | make this file executable |
+| `Space m m` | run make |
+| `Space d g` | write a doc comment |
+| `Space c n / Space c p` | quickfix next / previous |
+| `Space j / Space k` | previous / next in the location list |
+| `Space c c` | format PHP |
+| `Space r l` | reload the config |
+| `Space Space` | run this file as config |
+| `Space o a / Space o c` | org agenda / org capture |
+
+## good to know
+
+- the ai suggestions come from mimir only (`after/plugin/ai.lua`). if mimir doesn't answer they stay off. files with `secret`, `sops`, `.env`, `.key` or `.pem` in the name are never sent
+- a language server only starts if it's installed (`modules/home/neovim.nix`). only lua formats on save, f3 formats the rest
+- plugins are cloned by `lua/manage.lua` from the list in `lua/plugin-list.lua`
