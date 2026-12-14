@@ -176,6 +176,9 @@ in
       description = "muninn-ro: read-only api over the view (rest + mcp)";
       requires = [ "muninn-ro.socket" ];
       after = [ "muninn-ro.socket" ];
+      # if it can't start (a library changed under it, 12-14), give up after 5 tries instead of looping all day
+      startLimitIntervalSec = 300;
+      startLimitBurst = 5;
       environment = {
         MUNINN_RO_VIEW = "${state}/view/current";
         MUNINN_RO_HOSTS = lib.concatStringsSep " " hosts;
@@ -196,6 +199,7 @@ in
         MemoryMax = "512M";
         TasksMax = 64;
         Restart = "on-failure";
+        RestartSec = "10s";
       };
     };
 
