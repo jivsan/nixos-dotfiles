@@ -77,7 +77,7 @@ changes the build, even though nothing else changed.
 | `oxwm`             | tony's X11 window manager configured in lua                     |
 | `helium`           | helium browser                                                   |
 | `claude-code`      | claude code, applied as an overlay                               |
-| `llm-agents`       | numtide's agent packages: codex, herdr, grok and grok bot, from their binary cache |
+| `llm-agents`       | numtide's agent packages: codex, herdr and grok, from their binary cache |
 | `hermes-agent`     | hermes, its nixos module runs on yggdrasil                       |
 
 `mkHost hostPath homeFile` wraps `nixpkgs.lib.nixosSystem`: it passes `inputs` and `pkgs-unstable`
