@@ -42,6 +42,10 @@
       PermitRootLogin = "no";
     };
   };
+  # me on yggdrasil too (the key still says hermod), next to the jivsan key from users.nix
+  users.users.christina.openssh.authorizedKeys.keys = [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJqRu0/cwcMKm5+Rxm8jx8GfpaqCtPieqGaxetVH8Prj hermod"
+  ];
 
   environment.systemPackages = with pkgs; [
     git curl wget btop tree jq
