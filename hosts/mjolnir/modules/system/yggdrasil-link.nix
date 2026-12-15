@@ -41,11 +41,17 @@ in
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJqRu0/cwcMKm5+Rxm8jx8GfpaqCtPieqGaxetVH8Prj hermod"
   ];
 
+  # the same script copies claude's skills and notes to hermes on hermes-nix (`claude-to-hermes`)
   environment.systemPackages = [
     (pkgs.writeShellApplication {
       name = "claude-to-yggdrasil";
       runtimeInputs = with pkgs; [ coreutils findutils gnugrep gnused gnutar openssh ];
       text = builtins.readFile ./claude-to-yggdrasil.sh;
+    })
+    (pkgs.writeShellApplication {
+      name = "claude-to-hermes";
+      runtimeInputs = with pkgs; [ coreutils findutils gnugrep gnused gnutar openssh ];
+      text = "target=hermes-nix\n" + builtins.readFile ./claude-to-yggdrasil.sh;
     })
   ];
 }

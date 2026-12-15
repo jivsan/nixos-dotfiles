@@ -4,7 +4,7 @@ this is the nixos config for all my machines. one flake, one source of truth, ev
 a ryzen workstation with an rtx card, a little lenovo mini pc that runs my agents and a bunch of self hosted
 stuff on proxmox, all on my own vlans behind an arista switch.
 
-**NixOS 26.05 (Yarara)** · flakes + [home-manager](https://github.com/nix-community/home-manager) · git user `jivsan`
+**NixOS 26.11 (Zokor)** · flakes + [home-manager](https://github.com/nix-community/home-manager) · git user `jivsan`
 
 ## how i work on this
 
@@ -19,17 +19,19 @@ want to ssh into each one, and renovate opens pull requests for updates. all of 
 
 ## hosts
 
-everything sits on vlan 20 (`10.0.20.0/24`). heimdall and njord are vms on `hella` (proxmox). yggdrasil is its
-own little box, so my agents keep running even when hella is down. the elitebook is an old laptop that only
-runs octoprint for my 3d printer.
+everything sits on vlan 20 (`10.0.20.0/24`). heimdall, njord and hermes-nix are vms on `helheim`, my two node
+proxmox cluster (`garm` and `fenrir`), next to my talos kubernetes cluster. yggdrasil is its own little box, so
+my agents keep running even when the cluster is down, and it's the cluster's third vote. the elitebook is an old
+laptop that only runs octoprint for my 3d printer.
 
 | host        | ip            | what it does                                                                   | desktop                                                 |
 |-------------|---------------|--------------------------------------------------------------------------------|---------------------------------------------------------|
 | `mjolnir`   | `10.0.20.100` | my workstation and daily driver (5900X, RTX 5070 Ti)                           | oxwm on X11 by default and Hyprland too, picked in `ly` |
 | `heimdall`  | `10.0.20.17`  | headless services vm with traefik, immich, paperless, vaultwarden, homarr, grafana and huginn | none                                     |
-| `mimir`     | `10.0.20.18`  | headless ai box (5950X, RTX 4060 Ti) with llm, comfyui, immich ml and the engine for my wowsims page (sims.oryxserver.org, the page itself is in my cluster) | none |
+| `mimir`     | `10.0.20.18`  | headless ai box (5950X, a GTX 1070 until my two V100s are in) with llm, comfyui, immich ml, the ci runner, my nix cache and the engine for my wowsims page (sims.oryxserver.org, the page itself is in my cluster) | none |
 | `njord`     | `10.0.20.20`  | headless finance vm running [sure](https://github.com/we-promise/sure), walled off from everything else | none                    |
-| `yggdrasil` | `10.0.20.21`  | lenovo thinkcentre m93p mini pc, always on and outside hella. it runs hermes on kimi k3 with tools for the vault, blender and wow assets, and my self hosted apps (forgejo) with their data on odyn | none |
+| `yggdrasil` | `10.0.20.21`  | lenovo thinkcentre m93p mini pc, always on and outside the cluster. it runs hermes on kimi k3 with tools for the vault, blender and wow assets, my self hosted apps (forgejo, n8n) with their data on odyn, renovate, and the cluster's third vote | none |
+| `hermes-nix` | `10.0.20.25` | a small vm on `garm` (2 cores, 4 gb) that only runs hermes, with my vault, the knowledge graphs, my dotfiles and claude's notes to read. the vm itself is made by opentofu in `~/my-code/hermes-nix` | none |
 | `elitebook` | `10.0.20.22`  | my old hp elitebook 8540p next to the ender-3 v3 se. it only runs octoprint, i slice on mjolnir and save the g-code in `/mnt/ratatoskr/3dprint` | none |
 
 > these are only the nixos hosts. the switch, pfsense, truenas and a pihole lxc aren't nixos, they're in the
@@ -46,12 +48,14 @@ iot. storage gets its own private vlan that never touches the router.
 
 | vlan | name     | subnet         | what's on it                                        |
 |------|----------|----------------|-----------------------------------------------------|
+| 10   | mgmt     | `10.0.10.0/24` | the bmcs of garm, fenrir and the router. only mjolnir can reach them, no internet |
 | 20   | trusted  | `10.0.20.0/24` | workstation, proxmox, nas, services and yggdrasil   |
 | 30   | storage  | `10.0.30.0/24` | private fast path to the nas, layer 2 only with no gateway |
 | 50   | iot-wifi | `10.0.50.0/24` | wifi, esp32 and shelly stuff, home assistant        |
 
 pfsense is `.1` on vlan 20 and 50 and does all the routing between vlans. dns goes client → pfsense → pihole
-(`10.0.20.4`, an lxc on `hella`) → unbound → the root servers, so ad blocking is in the path for everyone.
+(`10.0.20.4`, an lxc on `fenrir`, and a second one at `10.0.20.53` in my kubernetes cluster) → unbound → the root
+servers, so ad blocking is in the path for everyone.
 
 iot on vlan 50 gets dns and the internet but is firewalled off from every private subnet. trusted can reach
 everything, home assistant too, through pfsense's stateful return path, so the block only goes one way.
@@ -60,21 +64,27 @@ everything, home assistant too, through pfsense's stateful return path, so the b
 
 | port        | device                           | mode                                |
 |-------------|----------------------------------|-------------------------------------|
-| Et1         | pfsense                          | trunk, native 20 with 50 tagged     |
-| Et2 and Et3 | `hella` (proxmox)                | lacp `Po1`, trunk 20 and 50         |
+| Et1         | pfsense                          | trunk, native 20 with 10, 40 and 50 tagged |
+| Et2 and Et3 | spare (were `hella`)             | access vlan 20                      |
 | Et4         | `odyn` (truenas)                 | trunk, native 20 with 30 tagged     |
 | Et5         | `odyn` second port               | shut down, that port only does 1G   |
 | Et6         | `mimir`                          | access vlan 20, single 10G          |
 | Et7         | spare for a second mimir nic     | shut down                           |
 | Et8         | `mjolnir`                        | access vlan 20, 10G                 |
 | Et9         | tp link switch for iot and wifi  | access vlan 50                      |
-| Et10        | `hella` onboard management       | access vlan 20                      |
+| Et10        | spare (was hella's management)   | access vlan 20                      |
 | Et11        | `odyn` management                | access vlan 20                      |
 | Et12        | `yggdrasil`                      | access vlan 20                      |
+| Et13        | `garm` (proxmox)                 | trunk, vlans 20 and 50              |
+| Et14        | `fenrir` (proxmox)               | trunk, vlans 20 and 50              |
 | Et19        | `elitebook` (octoprint)          | access vlan 20                      |
+| Et21        | `garm` bmc                       | access vlan 10                      |
+| Et22        | `fenrir` bmc                     | access vlan 10                      |
+| Et32        | router bmc                       | access vlan 10                      |
+| Et35/1      | `garm` 40G card                  | trunk, vlans 20 and 50, 40G         |
 
-the switch is at `10.0.20.2` (ssh, eos), pfsense at `10.0.20.1` and proxmox on `hella` at
-`https://10.0.20.10:8006`.
+the switch is at `10.0.20.2` (ssh, eos), pfsense at `10.0.20.1`, and proxmox on `fenrir` at
+`https://10.0.20.10:8006` and on `garm` at `https://10.0.20.11:8006`.
 
 ## quick start
 
@@ -125,9 +135,9 @@ separate, and switching between them has no side effects.
 and it hot reloads without a rebuild.
 
 **bleeding edge gpu stack on `mjolnir`.** it takes `boot.kernelPackages`, and with it the nvidia driver, from
-`nixpkgs-unstable` instead of the pinned 26.05, because the 595 driver in 26.05 doesn't build against kernel 7.2
-anymore. right now that's kernel 7.2 with the 595 driver on the open module, the same as mimir
-(`modules/system/nvidia-driver.nix`). everything else on the host still comes from 26.05.
+`nixpkgs-unstable` instead of the pinned 26.11: right now kernel 7.3 with the stable 620 driver on the open module
+(`modules/system/nvidia-driver.nix`). everything else on the host still comes from 26.11. mimir runs the 580
+legacy driver on the closed module instead, the last one for the 1070 and the V100s, with cuda 12.
 
 **self hosted stack on `heimdall`** with immich, paperless, vaultwarden and homarr behind traefik, watched by
 prometheus, loki and grafana.
@@ -136,10 +146,17 @@ prometheus, loki and grafana.
 agents. huginn's agents tidy and file the vault on `heimdall`, the config repo is a knowledge graph they can query,
 and the `brain` page shows it all live in 3d.
 
-**yggdrasil, the world tree.** a tiny thinkcentre that's always on and sits outside hella, so hermes keeps going
-even when proxmox is down. hermes is the agent i talk to, with tools into the vault and the dotfiles graph, blender
-on mjolnir and wowx for game assets, which it exports and upscales on a shared folder on the nas. the install
-script is in `hosts/yggdrasil/install.sh`.
+**yggdrasil, the world tree.** a tiny thinkcentre that's always on and sits outside the cluster, so hermes keeps
+going even when proxmox is down. hermes is the agent i talk to, with tools into the vault and the dotfiles graph,
+blender on mjolnir and wowx for game assets, which it exports and upscales on a shared folder on the nas. the
+install script is in `hosts/yggdrasil/install.sh`.
+
+**hermes-nix, hermes on its own.** a light vm on garm with only hermes and what it needs to know my setup: the
+vault with my session reports, the knowledge graphs, my dotfiles and claude's notes. opentofu makes the vm
+(`~/my-code/hermes-nix`), and after one install it's `deploy hermes-nix` like the rest.
+
+**helheim, my kubernetes cluster.** talos vms on garm and fenrir, built by opentofu and run by flux from
+`~/my-code/talos-helheim`: searxng, my second pihole and the wowsims page live there.
 
 **my finances stay on their own vm.** sure runs on `njord` and its nftables only accepts port 3000 from heimdall's
 traefik, instead of sharing the services box.

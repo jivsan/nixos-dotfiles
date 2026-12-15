@@ -1,10 +1,15 @@
 # Copies Claude Code's skills, memory notes and homelab context from mjolnir to
-# yggdrasil, where hermes reads them from /var/lib/hermes/claude (see
-# hosts/yggdrasil/modules/system/hermes-agent.nix). Kept out of git: the repo is public.
-# Run it again after Claude's skills or notes change.
+# hermes, which reads them from /var/lib/hermes/claude (see hosts/<host>/modules/system/hermes-agent.nix).
+# `claude-to-yggdrasil` copies to yggdrasil, `claude-to-hermes` to hermes-nix (it sets target).
+# Kept out of git: the repo is public. Run it again after Claude's skills or notes change.
 set -euo pipefail
 
-host=christina@10.0.20.21
+target=${target:-yggdrasil}
+case $target in
+  yggdrasil) host=christina@10.0.20.21 ;;
+  hermes-nix) host=christina@10.0.20.25 ;;
+  *) echo "no hermes on $target" >&2; exit 2 ;;
+esac
 dest=/var/lib/hermes/claude
 mem="$HOME/.claude/projects/-home-christina-nixos-dotfiles/memory"
 stage=$(mktemp -d)
@@ -41,7 +46,41 @@ EOF
   grep '^- \[' "$mem/MEMORY.md" | sed -E 's/\]\(([^)]+\.md)\)/](references\/\1)/'
 } > "$m/SKILL.md"
 
-# Homelab context, with what differs on yggdrasil first.
+# Homelab context, with what differs on hermes' host first.
+if [ "$target" = hermes-nix ]; then
+{
+  cat <<'EOF'
+# Context for hermes on hermes-nix
+
+Copied from Claude Code's context on mjolnir by `claude-to-hermes`. The part after the
+line was written for Claude Code on mjolnir; read it with these differences:
+
+- You run on hermes-nix (10.0.20.25, a small VM on garm that only runs you) as the user
+  hermes, not on mjolnir; the gateway and Christina's `hermes` CLI both do. The vault is at
+  /mnt/muninn (not ~/muninn). Read /mnt/muninn/CLAUDE.md first: it holds the vault conventions.
+- Query the vault and the nixos-dotfiles repo with the graphify-vault and
+  graphify-dotfiles MCP tools (they run on heimdall over SSH), or read notes directly.
+- /var/lib/hermes/nixos-dotfiles is a copy of her nixos-dotfiles from GitHub, pulled every
+  10 minutes. Read it to see how her hosts are set up; never edit it: she edits only on
+  mjolnir, and a change here would stop its pulls.
+- File a report by writing one Markdown note into the vault's _inbox/ folder, mode 0644,
+  and never touch it again after it lands (huginn files it within a minute; a change
+  while it reads fails the sweep). Frontmatter with `agent: hermes`, a
+  `# <topic> — report YYYY-MM-DD` title, what was found, what changed, what is open.
+  Over 2,000 characters, wikilinks to real notes by their exact name, and never start
+  the body with `todo:` or `jev:` (that turns it into a request).
+- Here you have no Blender, no wowx, no /mnt/ratatoskr and no browser: those are with
+  hermes on yggdrasil. Session reports from Claude and the other agents are in the vault.
+- The `claude-memory` skill is loaded in every session: its index lists Claude's notes from
+  its sessions with Christina. Before fleet or homelab work, read the notes whose lines match
+  the task.
+
+---
+
+EOF
+  cat "$HOME/.claude/CLAUDE.md"
+} > "$stage/AGENTS.md"
+else
 {
   cat <<'EOF'
 # Context for hermes on yggdrasil
@@ -81,6 +120,7 @@ line was written for Claude Code on mjolnir; read it with these differences:
 EOF
   cat "$HOME/.claude/CLAUDE.md"
 } > "$stage/AGENTS.md"
+fi
 
 # Readable for the hermes group whatever the source modes were (the shared notes on odyn
 # were 0600 once, and hermes could open none of them).
@@ -98,4 +138,4 @@ tar -C "$stage" -cf - skills AGENTS.md | ssh -o BatchMode=yes "$host" "
   cp $dest/.incoming/AGENTS.md /var/lib/hermes/workspace/AGENTS.md
   rm -rf $dest/.incoming
 "
-echo "copied $(find "$stage/skills" -maxdepth 1 -mindepth 1 | wc -l) skills ($(find "$m/references" -name '*.md' | wc -l) memory notes in claude-memory) and AGENTS.md to yggdrasil"
+echo "copied $(find "$stage/skills" -maxdepth 1 -mindepth 1 | wc -l) skills ($(find "$m/references" -name '*.md' | wc -l) memory notes in claude-memory) and AGENTS.md to $target"

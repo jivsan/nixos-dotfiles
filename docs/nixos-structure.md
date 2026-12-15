@@ -19,6 +19,7 @@ the network these hosts sit on (vlans, the `bifrost` arista switch, pfsense, pih
 | `mimir`     | ai box: llm, embeddings, comfyui, immich ml, octane render node, agents' blender checks, the wowsims engine |
 | `njord`     | finance vm running sure, walled off from the rest  |
 | `yggdrasil` | always-on mini pc for claude code, grok, hermes and herdr |
+| `hermes-nix` | small vm on garm that only runs hermes (the vm itself: `~/my-code/hermes-nix`) |
 
 ips and hardware are in the README.
 
