@@ -1,4 +1,16 @@
 { config, pkgs, ... }:
+let
+  # what hermes' keys may start here: the graphify mcp servers for the vault and dotfiles graphs, nothing else
+  graphifyOnly = pkgs.writeShellScript "graphify-mcp-only" ''
+    for g in vault dotfiles; do
+      if [ "$SSH_ORIGINAL_COMMAND" = "env HOME=/var/lib/huginn /var/lib/huginn/.local/bin/graphify-mcp /var/lib/huginn/graphs/$g/graph.json" ]; then
+        HOME=/var/lib/huginn exec /var/lib/huginn/.local/bin/graphify-mcp "/var/lib/huginn/graphs/$g/graph.json"
+      fi
+    done
+    echo "this key only starts graphify-mcp" >&2
+    exit 1
+  '';
+in
 {
   imports = [
     ./hardware-configuration.nix
@@ -67,15 +79,10 @@
     # me on yggdrasil (the key still says hermod)
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJqRu0/cwcMKm5+Rxm8jx8GfpaqCtPieqGaxetVH8Prj hermod"
     # hermes on yggdrasil: this key can only start the graphify mcp servers, no shell on heimdall
-    ''restrict,command="${pkgs.writeShellScript "graphify-mcp-only" ''
-      for g in vault dotfiles; do
-        if [ "$SSH_ORIGINAL_COMMAND" = "env HOME=/var/lib/huginn /var/lib/huginn/.local/bin/graphify-mcp /var/lib/huginn/graphs/$g/graph.json" ]; then
-          HOME=/var/lib/huginn exec /var/lib/huginn/.local/bin/graphify-mcp "/var/lib/huginn/graphs/$g/graph.json"
-        fi
-      done
-      echo "this key only starts graphify-mcp" >&2
-      exit 1
-    ''}" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEAh74ChiC+JFYRzamn8iwVW03txv1S8HgkDxUvOqCXb hermes-mcp@hermod''
+    ''restrict,command="${graphifyOnly}" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEAh74ChiC+JFYRzamn8iwVW03txv1S8HgkDxUvOqCXb hermes-mcp@hermod''
+    # hermes on hermes-nix: its own key (made on the vm, never left it), the same graphify servers and nothing
+    # else, and only from its own address
+    ''restrict,from="10.0.20.25",command="${graphifyOnly}" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIe9rGlineYeQwqrrKlZjk0QdP6jMyIhB63O1vIYk6e8 hermes-mcp@hermes-nix''
   ];
 
   environment.systemPackages = with pkgs; [
