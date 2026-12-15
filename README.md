@@ -19,7 +19,7 @@ want to ssh into each one, and renovate opens pull requests for updates. all of 
 
 ## hosts
 
-everything sits on vlan 20 (`10.0.20.0/24`). heimdall, njord and hermes-nix are vms on `helheim`, my two node
+everything sits on vlan 20 (`10.0.20.0/24`). heimdall, njord, hermes-nix and openbot are vms on `helheim`, my two node
 proxmox cluster (`garm` and `fenrir`), next to my talos kubernetes cluster. yggdrasil is its own little box, so
 my agents keep running even when the cluster is down, and it's the cluster's third vote. the elitebook is an old
 laptop that only runs octoprint for my 3d printer.
@@ -32,6 +32,7 @@ laptop that only runs octoprint for my 3d printer.
 | `njord`     | `10.0.20.20`  | headless finance vm running [sure](https://github.com/we-promise/sure), walled off from everything else | none                    |
 | `yggdrasil` | `10.0.20.21`  | lenovo thinkcentre m93p mini pc, always on and outside the cluster. it runs hermes on kimi k3 with tools for the vault, blender and wow assets, my self hosted apps (forgejo, n8n) with their data on odyn, renovate, and the cluster's third vote | none |
 | `hermes-nix` | `10.0.20.25` | a small vm on `garm` (2 cores, 4 gb) that only runs hermes, with my vault, the knowledge graphs, my dotfiles and claude's notes to read. the vm itself is made by opentofu in `~/my-code/hermes-nix` | none |
+| `openbot` | `10.0.20.26` | a vm on `garm` (4 cores, 8 gb) that only runs openbot (openbot.run) in docker: claude and codex on my plans, with my vault, the graphs, my dotfiles to read and my blender. the container reaches the internet but not my lan, only pi-hole and the two ssh servers its key may use. the vm itself is made by opentofu in `~/my-code/openbot` | none |
 | `elitebook` | `10.0.20.22`  | my old hp elitebook 8540p next to the ender-3 v3 se. it only runs octoprint, i slice on mjolnir and save the g-code in `/mnt/ratatoskr/3dprint` | none |
 
 > these are only the nixos hosts. the switch, pfsense, truenas and a pihole lxc aren't nixos, they're in the
@@ -154,6 +155,12 @@ install script is in `hosts/yggdrasil/install.sh`.
 **hermes-nix, hermes on its own.** a light vm on garm with only hermes and what it needs to know my setup: the
 vault with my session reports, the knowledge graphs, my dotfiles and claude's notes. opentofu makes the vm
 (`~/my-code/hermes-nix`), and after one install it's `deploy hermes-nix` like the rest.
+
+**openbot, my agents in a box.** openbot (openbot.run) runs claude and codex on my claude and chatgpt plans, and i
+use it from openbot.run/app or my phone. its agents have full access inside their container and never ask, so the
+container is the fence: docker remaps its users, its network reaches the internet but not my lan, and its own ssh
+key only starts blender on mjolnir and the graphs on heimdall. the image is pinned to one release by digest; a
+new release is a new pin and `deploy openbot`. the vm is `~/my-code/openbot`.
 
 **helheim, my kubernetes cluster.** talos vms on garm and fenrir, built by opentofu and run by flux from
 `~/my-code/talos-helheim`: searxng, my second pihole and the wowsims page live there.

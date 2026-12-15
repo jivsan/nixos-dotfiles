@@ -10,7 +10,7 @@ deploy [--dry | --boot] [host ...]
   --dry   build and list what would restart, change nothing
   --boot  use it from the next boot (a new nvidia driver on mjolnir or mimir)
 
-  hosts: mimir heimdall yggdrasil njord hermes-nix elitebook mjolnir
+  hosts: mimir heimdall yggdrasil njord hermes-nix openbot elitebook mjolnir
   elitebook (octoprint) is never in "every host": name it, and not while it prints
 EOF
 }
@@ -23,8 +23,9 @@ declare -A ip=(
   [njord]=10.0.20.20
   [elitebook]=10.0.20.22
   [hermes-nix]=10.0.20.25
+  [openbot]=10.0.20.26
 )
-servers=(mimir heimdall yggdrasil njord hermes-nix)
+servers=(mimir heimdall yggdrasil njord hermes-nix openbot)
 
 action=switch
 case "${1:-}" in
@@ -60,14 +61,14 @@ if [ "$have" != "$want" ]; then
   echo "$host is at ${have:0:7}, mjolnir at ${want:0:7}: push from mjolnir first" >&2
   exit 1
 fi
-case $host in njord | elitebook | hermes-nix) exit 0 ;; esac   # rebuilt from mjolnir, see remote_small
+case $host in njord | elitebook | hermes-nix | openbot) exit 0 ;; esac   # rebuilt from mjolnir, see remote_small
 cd /tmp
 sudo nixos-rebuild "$action" --flake "$HOME/nixos-dotfiles#$host"
 EOF
 }
 
 # njord (1.9 gb ram) gets oom-killed evaluating the flake, the elitebook is old and small too, and
-# hermes-nix is a light 4 gb vm:
+# hermes-nix and openbot are light vms (4 and 8 gb):
 # mjolnir evaluates the pushed commit, the host only builds (downloads from the cache)
 remote_small() {
   local host=$1
@@ -86,7 +87,7 @@ for h in "${hosts[@]}"; do
   printf '\n== %s (%s)\n' "$h" "$action"
   if [ "$h" = mjolnir ]; then
     if local_mjolnir; then ok+=("$h"); else failed+=("$h"); fi
-  elif [ "$h" = njord ] || [ "$h" = elitebook ] || [ "$h" = hermes-nix ]; then
+  elif [ "$h" = njord ] || [ "$h" = elitebook ] || [ "$h" = hermes-nix ] || [ "$h" = openbot ]; then
     if remote_small "$h"; then ok+=("$h"); else failed+=("$h"); fi
   else
     if remote "$h"; then ok+=("$h"); else failed+=("$h"); fi

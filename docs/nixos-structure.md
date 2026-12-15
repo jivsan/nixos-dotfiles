@@ -20,6 +20,7 @@ the network these hosts sit on (vlans, the `bifrost` arista switch, pfsense, pih
 | `njord`     | finance vm running sure, walled off from the rest  |
 | `yggdrasil` | always-on mini pc for claude code, grok, hermes and herdr |
 | `hermes-nix` | small vm on garm that only runs hermes (the vm itself: `~/my-code/hermes-nix`) |
+| `openbot` | vm on garm that only runs openbot in docker, fenced off from my lan (the vm itself: `~/my-code/openbot`) |
 
 ips and hardware are in the README.
 

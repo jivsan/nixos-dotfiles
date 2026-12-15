@@ -62,6 +62,7 @@
         yggdrasil = mkHost ./hosts/yggdrasil/default.nix ./hosts/yggdrasil/home.nix;
         elitebook = mkHost ./hosts/elitebook/default.nix ./hosts/elitebook/home.nix;
         hermes-nix = mkHost ./hosts/hermes-nix/default.nix ./hosts/hermes-nix/home.nix;
+        openbot  = mkHost ./hosts/openbot/default.nix  ./hosts/openbot/home.nix;
       };
     };
 }
