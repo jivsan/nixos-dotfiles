@@ -84,6 +84,9 @@ in
     # hermes on hermes-nix: its own key (made on the vm, never left it), the same graphify servers and nothing
     # else, and only from its own address
     ''restrict,from="10.0.20.25",command="${graphifyOnly}" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIe9rGlineYeQwqrrKlZjk0QdP6jMyIhB63O1vIYk6e8 hermes-mcp@hermes-nix''
+    # openbot's agents on the openbot vm: its own key (made on the vm, never left it), the same graphify servers
+    # and nothing else, only from its own address
+    ''restrict,from="10.0.20.26",command="${graphifyOnly}" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN+f4zNkkaWNvUbcC4Gj/xna9neKXSursKdsXZQKxiqE openbot-mcp@openbot''
   ];
 
   environment.systemPackages = with pkgs; [
