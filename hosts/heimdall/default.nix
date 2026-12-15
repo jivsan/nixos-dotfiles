@@ -62,9 +62,10 @@ in
   networking.nameservers = [ "10.0.20.4" ];   # pi-hole, so the local *.oryxserver.org records resolve
   networking.firewall.enable = true;
 
-  # muninn-ro on my tailnet: tailscale serve https 8443. the tailnet policy (~/my-code/tailnet) gives every
-  # device but mjolnir and the iphone only this port on heimdall, and tailnet lock makes me sign each one
-  services.muninn-ro.tailscaleServe = true;
+  # muninn-ro on my tailnet (tailscale serve https 8443) was only for grok bot, which i removed 2026-12-15:
+  # its token is revoked, and with this off the unit turns 8443 off. muninn-ro stays, through traefik for
+  # mjolnir and yggdrasil
+  services.muninn-ro.tailscaleServe = false;
 
   services.openssh = {
     enable = true;
