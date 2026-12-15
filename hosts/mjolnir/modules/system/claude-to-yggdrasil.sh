@@ -69,7 +69,9 @@ line was written for Claude Code on mjolnir; read it with these differences:
   `# <topic> — report YYYY-MM-DD` title, what was found, what changed, what is open.
   Over 2,000 characters, wikilinks to real notes by their exact name, and never start
   the body with `todo:` or `jev:` (that turns it into a request).
-- Here you have no Blender, no wowx, no /mnt/ratatoskr and no browser: those are with
+- Her Blender on mjolnir is reachable through the `blender` MCP server, only while she has
+  it open. It is her live session: one call at a time, never save her file, never render
+  without asking her first. No wowx, no /mnt/ratatoskr and no browser here: those are with
   hermes on yggdrasil. Session reports from Claude and the other agents are in the vault.
 - The `claude-memory` skill is loaded in every session: its index lists Claude's notes from
   its sessions with Christina. Before fleet or homelab work, read the notes whose lines match

@@ -32,11 +32,22 @@ let
     echo "this key only starts the blender, wowx, dotfiles or dotfiles-git MCP servers" >&2
     exit 1
   '';
+  # hermes on hermes-nix gets my blender and nothing else
+  hermesNixMcp = pkgs.writeShellScript "hermes-nix-mcp" ''
+    export PATH=${lib.makeBinPath [ pkgs.uv pkgs.git pkgs.imagemagick ]}:$PATH
+    if [ "''${SSH_ORIGINAL_COMMAND:-}" = blender ]; then
+      exec uvx --from "git+https://projects.blender.org/lab/blender_mcp.git#subdirectory=mcp" blender-mcp
+    fi
+    echo "this key only starts the blender MCP server" >&2
+    exit 1
+  '';
 in
 {
   users.users.christina.openssh.authorizedKeys.keys = [
     # hermes' mcp key, /var/lib/hermes-ssh/id_ed25519 on yggdrasil
     ''restrict,command="${yggdrasilMcp}" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEAh74ChiC+JFYRzamn8iwVW03txv1S8HgkDxUvOqCXb hermes-mcp@hermod''
+    # hermes' mcp key on hermes-nix (made on the vm, never left it): my blender only, only from its address
+    ''restrict,from="10.0.20.25",command="${hermesNixMcp}" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIe9rGlineYeQwqrrKlZjk0QdP6jMyIhB63O1vIYk6e8 hermes-mcp@hermes-nix''
     # my own key on yggdrasil, a full login
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJqRu0/cwcMKm5+Rxm8jx8GfpaqCtPieqGaxetVH8Prj hermod"
   ];
