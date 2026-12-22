@@ -28,6 +28,7 @@
     ./modules/apps/upscayl.nix
     ./modules/apps/orca-slicer.nix       # slicer for the ender-3, g-code to /mnt/ratatoskr/3dprint
     ./modules/apps/quixel-bridge.nix
+    ./modules/apps/unreal.nix             # unreal engine, epic's linux build from the data ssd
     ./modules/apps/remote-desktop.nix
     ../../modules/system/tailscale.nix
     ./modules/system/hyprland.nix          # hyprland as a second session, oxwm stays
