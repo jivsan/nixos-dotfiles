@@ -1,11 +1,11 @@
 { lib, pkgs, ... }:
 
-# the always-on t3 code server. it only listens on this machine, mjolnir's app gets in over ssh,
-# so no open port and no pairing codes over the lan
+# an always-on t3 code server (yggdrasil, mimir). it only listens on its own machine, mjolnir's app
+# gets in over ssh, so no open port and no pairing codes over the lan
 let
   t3code = pkgs.t3code.override { enableCodex = false; };
   # the app looks for its own version of t3 here and downloads one if it is missing, so give it
-  # nix's. mjolnir and yggdrasil need the same version, they do from the same flake.lock
+  # nix's. all hosts need the same version as mjolnir, so deploy them together after an update
   runtime = pkgs.writeShellScript "t3code-runtime" ''
     dir="$HOME/.t3/runtime/versions/${t3code.version}"
     mkdir -p "$dir"
@@ -14,7 +14,7 @@ let
   '';
 in
 {
-  imports = [ ../../../../modules/apps/t3code.nix ];
+  imports = [ ../apps/t3code.nix ];
 
   # my user services run without me logged in
   users.users.christina.linger = true;

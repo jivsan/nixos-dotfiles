@@ -12,6 +12,9 @@
     ../../modules/system/tailscale.nix
     ../../modules/system/dotfiles-pull.nix
     ../../modules/apps/herdr.nix
+    ../../modules/apps/claude-code.nix
+    ../../modules/apps/codex.nix
+    ../../modules/system/t3code-server.nix  # t3 code server for gpu and heavy threads, mjolnir's app connects over ssh
     ../../modules/system/muninn.nix
     ../../modules/system/studio.nix      # /mnt/studio + /mnt/studio-cache on odyn, /mnt/data_ssd/<folder> links
 

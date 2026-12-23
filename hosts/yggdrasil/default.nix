@@ -24,10 +24,10 @@
     ../../modules/system/agent-memory.nix   # claude's memory notes, same copy as mjolnir
     ../../modules/system/ratatoskr.nix      # /mnt/ratatoskr on odyn: screenshots + snippets with mjolnir
     ../../modules/apps/herdr.nix
+    ../../modules/system/t3code-server.nix  # t3 code server, mjolnir's app connects over ssh
 
     ./modules/system/hermes-agent.nix
     ./modules/system/grok.nix               # grok build (xai) in herdr, my mcp servers over the lan, locked down
-    ./modules/system/t3code.nix             # t3 code server, mjolnir's app connects over ssh
     ./modules/system/exporters.nix          # node numbers for heimdall's prometheus (homarr host card)
     ./modules/system/rack-status.nix        # pings the rack for the rack leds, to home assistant over mqtt
     ./modules/system/qnetd.nix              # third vote for the helheim cluster (garm + fenrir)
