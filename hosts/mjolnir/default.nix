@@ -21,6 +21,7 @@
     ../../modules/apps/claude-code.nix
     ../../modules/apps/codex.nix
     ../../modules/apps/herdr.nix
+    ../../modules/apps/t3code.nix          # t3 code, the desktop app for claude and codex threads
     ./modules/apps/telegram.nix
     ./modules/apps/exodus.nix            # crypto wallet, kryptex payouts land here
     ./modules/apps/wowexport.nix
