@@ -22,6 +22,7 @@
     ../../modules/apps/codex.nix
     ../../modules/apps/herdr.nix
     ../../modules/apps/t3code.nix          # t3 code, the desktop app for claude and codex threads
+    ./modules/apps/forgejo-cli.nix         # `fj`, t3 code uses it for pull requests on my forgejo
     ./modules/apps/telegram.nix
     ./modules/apps/exodus.nix            # crypto wallet, kryptex payouts land here
     ./modules/apps/wowexport.nix
