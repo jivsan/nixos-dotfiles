@@ -33,7 +33,7 @@ in
 
   virtualisation.oci-containers.backend = "podman";
   virtualisation.oci-containers.containers.obsidian = {
-    image = "lscr.io/linuxserver/obsidian:v1.15.0-ls152@sha256:c0e24740ba1518380f824e6e70f85655fd00e7ba3946866eab8f6bf5a3208af1";
+    image = "lscr.io/linuxserver/obsidian:v1.15.1-ls158@sha256:c7a5103a72a16119bf3fd96278cbd8d0dd121e572d7b56523be589f5646977a5";
     autoStart = true;
 
     environment = {
