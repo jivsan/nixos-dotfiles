@@ -44,6 +44,7 @@
     ./modules/system/mimir-test-node.nix   # `blender-config-to-mimir`: my add-ons for mimir's blender
     ../../modules/system/agent-memory.nix  # ~/.agent-memory on odyn: claude's memory notes
     ../../modules/system/ratatoskr.nix     # /mnt/ratatoskr on odyn: screenshots + snippets for hermes and claude
+    ./modules/system/keyring.nix           # gnome-keyring, so apps can save logins encrypted
     ./modules/system/exporters.nix         # node + gpu numbers for heimdall's prometheus (homarr host card)
     ../../modules/system/nix-cache.nix     # mimir's nix cache first, then cache.nixos.org
     ./modules/system/deploy.nix            # `deploy`: pull + rebuild the other hosts from here
