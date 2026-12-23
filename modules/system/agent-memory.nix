@@ -1,9 +1,9 @@
 { ... }:
 
-# claude's memory notes on odyn, one copy for mjolnir and yggdrasil
+# claude's memory notes on odyn, one copy for mjolnir, yggdrasil and mimir
 # in my home, not /mnt, so hermes can't write to it
 # soft + short timeout: if odyn is down claude starts without notes instead of hanging
-# actimeo=1: both hosts edit MEMORY.md and see each other's changes within a second
+# actimeo=1: all of them edit MEMORY.md and see each other's changes within a second
 {
   fileSystems."/home/christina/.agent-memory" = {
     device = "10.0.20.6:/mnt/vault/agent-memory";
