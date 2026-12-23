@@ -1,15 +1,15 @@
-{ lib, pkgs, ... }:
+{ lib, pkgs, t3code, ... }:
 
 # an always-on t3 code server (yggdrasil, mimir). it only listens on its own machine, mjolnir's app
 # gets in over ssh, so no open port and no pairing codes over the lan
 let
-  t3code = pkgs.t3code.override { enableCodex = false; };
+  t3 = lib.getExe t3code;
   # the app looks for its own version of t3 here and downloads one if it is missing, so give it
   # nix's. all hosts need the same version as mjolnir, so deploy them together after an update
   runtime = pkgs.writeShellScript "t3code-runtime" ''
     dir="$HOME/.t3/runtime/versions/${t3code.version}"
     mkdir -p "$dir"
-    ln -sfn ${lib.getExe' t3code "t3"} "$dir/t3"
+    ln -sfn ${t3} "$dir/t3"
     echo ${t3code.version} > "$dir/.install-complete"
   '';
 in
@@ -27,7 +27,7 @@ in
     path = [ "/run/current-system/sw" "/etc/profiles/per-user/christina" ];
     serviceConfig = {
       ExecStartPre = runtime;
-      ExecStart = "${lib.getExe' t3code "t3"} serve --host 127.0.0.1 --port 3773 --base-dir %h/.t3";
+      ExecStart = "${t3} serve --host 127.0.0.1 --port 3773 --base-dir %h/.t3";
       WorkingDirectory = "%h";
       # it prints a pairing code when it starts, keep that out of the journal
       StandardOutput = "null";
