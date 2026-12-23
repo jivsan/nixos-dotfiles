@@ -11,27 +11,20 @@ what happens after i push, and how my nix cache on mimir is built. three parts, 
 
 ## how i work, with this in place
 
-the same as in the readme: edit and commit on mjolnir, `git push origin main`, the hosts pull by themselves, i
-rebuild on the host. what's new:
+the same as in the readme: edit and commit on mjolnir, `git push origin main`, then `deploy` from mjolnir. the hosts
+pull nothing by themselves. what's new:
 
 1. after the push forgejo builds every host: https://git.oryxserver.org/jivsan/nixos-dotfiles/actions. the first
    build of a host takes a while, after that it's minutes.
 2. once it's green, a rebuild downloads the finished system from mimir instead of building it. rebuilding before
    it's green works too, the host just builds what isn't in the cache yet.
-3. rebuild like before, on the host:
-
-   ```sh
-   ssh christina@10.0.20.17
-   cd /tmp && sudo nixos-rebuild switch --flake ~/nixos-dotfiles#heimdall
-   ```
-
-   or from mjolnir with `deploy`.
+3. `deploy` on mjolnir, or `deploy heimdall` for one host.
 
 ### deploy (from mjolnir)
 
-`deploy` does those same steps for me: on each host it starts the host's own pull (`dotfiles-pull.service`), checks
-the host now has the commit mjolnir has, and runs `nixos-rebuild` there. the hosts still build or download for
-themselves, mjolnir only gives the command. the script is `scripts/deploy`, installed on mjolnir as `deploy` by
+`deploy` checks that mjolnir has the commit that is on forgejo's main, evaluates each host here and tells the host
+to download or build it and switch. afterwards it moves the host's `~/nixos-dotfiles` to the same commit, so the
+clone there shows what the host runs. the script is `scripts/deploy`, installed on mjolnir as `deploy` by
 `hosts/mjolnir/modules/system/deploy.nix` (before mjolnir has that rebuild: `~/nixos-dotfiles/scripts/deploy`).
 
 ```sh
@@ -42,12 +35,12 @@ deploy --boot mimir        # use it from the next boot (a new nvidia driver)
 deploy mjolnir             # mjolnir itself (asks for my sudo password)
 ```
 
-a host that doesn't have mjolnir's commit yet (i forgot to push) is skipped with a message, the others carry on, and
-at the end it lists which went fine and which failed.
+if i forgot to push or pull, it stops before the first host and says which. if a host fails the others carry on, and
+at the end it lists which went fine and which failed. when forgejo can't be reached (heimdall down) it deploys
+mjolnir's commit anyway, with a note.
 
-njord is the exception: it only has 1.9 gb of ram and gets oom-killed evaluating the flake, so for njord `deploy`
-evaluates the pushed commit on mjolnir and njord only builds (`--build-host` and `--target-host` njord, like in
-`docs/nixos-structure.md`). the elitebook, hermes-nix and openbot (light 4 and 8 gb vms) go the same way.
+until 2026-12-23 every host pulled the repo from github every 2 minutes (`dotfiles-pull`) and the bigger ones
+evaluated for themselves. mjolnir does it for all now: njord never could (1.9 gb of ram).
 
 before a heimdall switch that changes the brain bridge, check it has no running jobs: the switch restarts it.
 `deploy --dry heimdall` shows what would restart.
@@ -67,15 +60,14 @@ before a heimdall switch that changes the brain bridge, check it has no running 
   everything on forgejo. renovate gets one from `/var/lib/secrets/renovate-registry.env` on yggdrasil
   (`renovate.nix` says how it's made).
 - a new wowsims build is two pull requests with the same tag, here (the engine on mimir, `wowsims.nix`) and in
-  talos-helheim (the page): this one first, `git pull && git push origin main` on mjolnir and `deploy mimir`, then
+  talos-helheim (the page): this one first, `git pull` on mjolnir and `deploy mimir`, then
   that one, the same day. their descriptions have the check that both run the same build.
 
 merging one:
 
 1. read it on forgejo (the description links the release notes), wait for the green check, merge.
-2. on mjolnir: `git pull` (mjolnir pulls from forgejo) and `git push origin main` (so github, and with it the
-   hosts, get it).
-3. rebuild the hosts it touches.
+2. on mjolnir: `git pull` (t3 code does it by itself with "automatically pull" on).
+3. `deploy` the hosts it touches, once main is green.
 
 renovate's commits show up as `renovate` in the history.
 
@@ -236,24 +228,20 @@ where github is still used for this repo and what replaces it:
 |---|---|---|
 | mjolnir pushes | `git push origin main` → github + forgejo (two push urls) | drop github's push url (last step) |
 | mjolnir pulls | forgejo, since 2026-10-20 | done |
-| the hosts pull (`dotfiles-pull`, every 2 min) | https://github.com/jivsan/nixos-dotfiles, public, no login | forgejo wants a login to read anything (`REQUIRE_SIGNIN_VIEW`), so each host gets its own read-only deploy key |
+| the hosts | nothing, `deploy` brings them the commit since 2026-12-23 | done |
+| copies to read: hermes-nix (`hermes-agent.nix`), openbot (`openbot.nix`), huginn's graph on heimdall (`huginn.nix`) | https://github.com/jivsan/nixos-dotfiles, public, no login | forgejo wants a login to read anything (`REQUIRE_SIGNIN_VIEW`), so each gets its own read-only deploy key |
+| `wowsims-upgrade` on mjolnir | pushes to both | drop github's push url in `wowsims-upgrade.nix` |
 | ci, renovate, `deploy` | forgejo | done |
 | flake inputs (nixpkgs, home-manager …) | github, other people's repos | stay |
 
-per host, once:
+until then those copies are as new as my last `git push origin main` (a merge on forgejo alone doesn't reach github).
 
-1. on the host: `ssh-keygen -t ed25519 -N "" -C "dotfiles-pull@$(hostname)" -f ~/.ssh/dotfiles-pull`
-2. on forgejo: repo → settings → deploy keys → add `~/.ssh/dotfiles-pull.pub`, read only (leave write unticked).
-3. in the repo, `modules/system/dotfiles-pull.nix` gets forgejo's ssh host key (`programs.ssh.knownHosts` for
-   `[git.oryxserver.org]:2222`, since the pull can't answer a host key prompt) and a `Host git.oryxserver.org` block
-   with `Port 2222`, `User git` and `IdentityFile ~/.ssh/dotfiles-pull`. deploy it.
-4. on the host: `git -C ~/nixos-dotfiles remote set-url origin ssh://git@git.oryxserver.org:2222/jivsan/nixos-dotfiles.git`
-   and `sudo systemctl start dotfiles-pull`, which must succeed.
+per reader, once: a key made on that host, its public half on forgejo (repo → settings → deploy keys, write
+unticked), forgejo's ssh host key in `programs.ssh.knownHosts` for `[git.oryxserver.org]:2222`, and the new address.
 
-when every host pulls from forgejo: on mjolnir
+when all of them read from forgejo: on mjolnir
 `git remote set-url --delete --push origin git@github.com:jivsan/nixos-dotfiles.git`, then archive the github repo
 (settings → archive), like Hlidskjalf.
 
-one thing changes with it: the hosts reach forgejo through traefik on heimdall, so while heimdall is down they can't
-pull (github never depended on heimdall). rebuilding from mjolnir's own copy still works then:
-`nixos-rebuild switch --flake .#<host> --target-host christina@<ip> --sudo`.
+what goes with it: github is the copy outside my house and it works while heimdall is down. `deploy` works then too,
+from mjolnir's own copy.

@@ -9,7 +9,6 @@
     ../../modules/system/users.nix
     ../../modules/system/neovim.nix
     ../../modules/system/tailscale.nix
-    ../../modules/system/dotfiles-pull.nix
 
     # needs SECRET_KEY_BASE=... and POSTGRES_PASSWORD=... in /var/lib/secrets/sure.env
     ./modules/system/sure.nix

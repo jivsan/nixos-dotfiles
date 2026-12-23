@@ -27,7 +27,7 @@ from now on go the same way, see [`apps-on-odyn.md`](apps-on-odyn.md).
 
 | repo | also on github | how it gets there |
 |---|---|---|
-| `nixos-dotfiles` | yes (public) | `git push origin` sends to both: origin has two push urls. mjolnir pulls from forgejo, the other hosts still from github. ci and renovate, see [`ci-and-nix-cache.md`](ci-and-nix-cache.md) |
+| `nixos-dotfiles` | yes (public) | `git push origin` sends to both: origin has two push urls. mjolnir pulls from forgejo, the other hosts pull nothing (`deploy` brings them the commit). ci and renovate, see [`ci-and-nix-cache.md`](ci-and-nix-cache.md) |
 | `Hlidskjalf` | archived there 2026-10-20 (private, read-only) | origin is forgejo only; the github-only PR history is exported to `~/.agent-memory/claude-scratch/hlidskjalf-github-archive-2026-10-20/` |
 | `agentic-os` | no, its github repo is gone | origin is forgejo |
 | `muninn-os-linux` | yes (private) | copied once from github; no local clone |
@@ -75,7 +75,6 @@ answers from the knowledge graph, `modules/system/muninn.nix`).
 | timer | what | when |
 |---|---|---|
 | `appdb-backup` | dumps every appdb database (forgejo, n8n …) to odyn `vault/appdata/backups`, keeps 14 days | 03:30 |
-| `dotfiles-pull` | `git pull --ff-only` of `~/nixos-dotfiles` from github, never rebuilds | every 2 min |
 | `renovate` | pull requests on forgejo when a pinned image or a flake input in nixos-dotfiles is behind, never merges | every 3 h at :20 |
 | `nix-gc` | old nix store paths | weekly |
 | `fstrim` | ssd trim | weekly |
@@ -110,11 +109,10 @@ only the local disk holds rebuildable things (logs, caches, forgejo's search ind
 ## deploy and admin
 
 ```sh
-# deploy (after pushing from mjolnir; the clone pulls by itself every 2 minutes)
-ssh christina@10.0.20.21
+# deploy, on mjolnir after pushing (it updates the clone here too)
+deploy yggdrasil
+# without mjolnir: on yggdrasil, from the clone as it was at the last deploy
 cd /tmp && sudo nixos-rebuild switch --flake ~/nixos-dotfiles#yggdrasil
-# or straight from mjolnir
-nixos-rebuild switch --flake .#yggdrasil --target-host christina@10.0.20.21 --sudo
 
 # forgejo admin (users, tokens …)
 sudo -u forgejo env FORGEJO_WORK_DIR=/var/lib/forgejo FORGEJO_CUSTOM=/mnt/appdata/forgejo/custom \

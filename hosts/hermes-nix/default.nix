@@ -11,7 +11,6 @@
     ../../modules/system/locale.nix
     ../../modules/system/nix.nix
     ../../modules/system/users.nix
-    ../../modules/system/dotfiles-pull.nix
 
     ./modules/system/hermes-agent.nix   # hermes, and what it reads: my vault, the graphs, my dotfiles, claude's notes
   ];

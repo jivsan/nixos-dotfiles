@@ -10,7 +10,6 @@
     ../../modules/system/users.nix
     ../../modules/system/neovim.nix
     ../../modules/system/tailscale.nix
-    ../../modules/system/dotfiles-pull.nix
     ../../modules/apps/herdr.nix
     ../../modules/apps/claude-code.nix
     ../../modules/apps/codex.nix

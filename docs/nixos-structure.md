@@ -116,15 +116,13 @@ lock, `Super+Escape` power menu, `Print` region screenshot, `Super+S` region to 
 
 1. edit on `mjolnir`, commit, push
 2. on mjolnir: `sudo nixos-rebuild switch --flake ~/nixos-dotfiles#mjolnir`
-3. on another host: `git -C ~/nixos-dotfiles pull --ff-only` (it also pulls by itself every two
-   minutes), then `sudo nixos-rebuild switch --flake ~/nixos-dotfiles#<host>`
-4. yggdrasil can be pushed from mjolnir:
-   `nixos-rebuild switch --flake .#yggdrasil --target-host christina@10.0.20.21 --sudo`
-5. njord only has 1.9 GB of ram and gets oom-killed evaluating the flake, so mjolnir evaluates and
-   njord builds:
+3. another host: `deploy <host>` on mjolnir. mjolnir evaluates, the host downloads or builds and switches
+   (see [`ci-and-nix-cache.md`](ci-and-nix-cache.md)). nothing pulls by itself on the hosts
+4. by hand it's the same thing, njord as the example:
    `nixos-rebuild switch --flake .#njord --build-host christina@10.0.20.20 --target-host christina@10.0.20.20 --sudo`.
-   a plain `--target-host` push fails, njord won't take unsigned paths from my user
-6. after changing flake inputs: `nix flake lock` before rebuilding
+   a plain `--target-host` push fails where my user isn't trusted by nix (njord, mimir, heimdall …), they won't
+   take unsigned paths
+5. after changing flake inputs: `nix flake lock` before rebuilding
 
 roll back with `sudo nixos-rebuild switch --rollback` or pick an older generation at boot.
 

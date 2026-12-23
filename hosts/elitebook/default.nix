@@ -12,7 +12,6 @@
     ../../modules/system/nix.nix
     ../../modules/system/users.nix
     ../../modules/system/neovim.nix
-    ../../modules/system/dotfiles-pull.nix
 
     ./modules/system/laptop.nix        # lid shut, never sleeps, no usb power saving
     ./modules/system/octoprint.nix     # octoprint on port 5000, only mjolnir gets in

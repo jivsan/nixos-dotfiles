@@ -21,7 +21,6 @@ in
     ../../modules/system/users.nix
     ../../modules/system/neovim.nix
     ../../modules/system/tailscale.nix
-    ../../modules/system/dotfiles-pull.nix
     ../../modules/apps/codex.nix          # the brain's agent tier runs `codex exec` (see brain.nix)
 
     ./modules/system/acme.nix

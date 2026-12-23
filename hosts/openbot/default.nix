@@ -11,7 +11,6 @@
     ../../modules/system/locale.nix
     ../../modules/system/nix.nix
     ../../modules/system/users.nix
-    ../../modules/system/dotfiles-pull.nix
 
     ./modules/system/openbot.nix   # openbot in docker, fenced in, with my vault, dotfiles, graphs and blender
   ];

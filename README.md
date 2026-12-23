@@ -99,7 +99,7 @@ sudo nixos-rebuild switch --flake .#mjolnir      # or #heimdall, #yggdrasil ...
 # push yggdrasil straight from mjolnir (it builds here, the mini pc only switches)
 nixos-rebuild switch --flake .#yggdrasil --target-host christina@10.0.20.21 --sudo
 
-# or from mjolnir: every host pulls and rebuilds itself, from mimir's cache
+# or from mjolnir: every host gets the commit on forgejo's main, from mimir's cache
 deploy                  # every host but mjolnir
 deploy heimdall mimir   # only these, --dry first to see what would restart
 

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# deploy hosts from mjolnir: each host pulls main and rebuilds itself (from mimir's cache).
+# deploy hosts from mjolnir: mjolnir evaluates the commit that is on forgejo's main, each host
+# downloads (from mimir's cache) or builds its system and switches to it. the hosts pull nothing.
 set -euo pipefail
 
 usage() {
   cat <<'EOF'
 deploy [--dry | --boot] [host ...]
 
-  switch hosts to the commit that is pushed on main. no host named: every host except mjolnir.
+  switch hosts to the commit that is on forgejo's main. no host named: every host except mjolnir.
   --dry   build and list what would restart, change nothing
   --boot  use it from the next boot (a new nvidia driver on mjolnir or mimir)
 
@@ -45,41 +46,58 @@ for h in "${hosts[@]}"; do
 done
 
 head=$(git -C "$repo" rev-parse HEAD)
-if [ -n "$(git -C "$repo" status --porcelain --untracked-files=no)" ]; then
-  echo "note: mjolnir's clone has uncommitted changes; other hosts only get what is pushed" >&2
-fi
 
-remote() {
-  local host=$1
-  ssh -o BatchMode=yes -o ConnectTimeout=5 "christina@${ip[$host]}" \
-    bash -s -- "$host" "$action" "$head" <<'EOF'
-set -euo pipefail
-host=$1 action=$2 want=$3
-sudo systemctl start dotfiles-pull.service   # the host's own 2-minute pull, so the two never race
-have=$(git -C ~/nixos-dotfiles rev-parse HEAD)
-if [ "$have" != "$want" ]; then
-  echo "$host is at ${have:0:7}, mjolnir at ${want:0:7}: push from mjolnir first" >&2
-  exit 1
-fi
-case $host in njord | elitebook | hermes-nix | openbot) exit 0 ;; esac   # rebuilt from mjolnir, see remote_small
-cd /tmp
-sudo nixos-rebuild "$action" --flake "$HOME/nixos-dotfiles#$host"
-EOF
+# the other hosts only get what is on forgejo, so ci has seen it. without forgejo (it goes through
+# heimdall) i still deploy, or a broken heimdall could never be fixed from here
+check_pushed() {
+  local main
+  if ! timeout 30 git -C "$repo" fetch --quiet origin main; then
+    echo "note: can't reach forgejo, deploying mjolnir's commit ${head:0:7} unchecked" >&2
+    return 0
+  fi
+  main=$(git -C "$repo" rev-parse FETCH_HEAD)
+  if [ "$head" != "$main" ]; then
+    if git -C "$repo" merge-base --is-ancestor "$head" "$main"; then
+      echo "mjolnir is at ${head:0:7}, forgejo at ${main:0:7}: git pull first" >&2
+    else
+      echo "mjolnir is at ${head:0:7}, forgejo at ${main:0:7}: push from mjolnir first" >&2
+    fi
+    return 1
+  fi
+  if [ -n "$(git -C "$repo" status --porcelain --untracked-files=no)" ]; then
+    echo "note: mjolnir's clone has uncommitted changes; other hosts only get what is pushed" >&2
+  fi
 }
 
-# njord (1.9 gb ram) gets oom-killed evaluating the flake, the elitebook is old and small too, and
-# hermes-nix and openbot are light vms (4 and 8 gb):
-# mjolnir evaluates the pushed commit, the host only builds (downloads from the cache)
-remote_small() {
+# evaluated here: njord (1.9 gb ram) gets oom-killed evaluating the flake, and this way no host needs
+# a clone to rebuild. built on the host itself: it won't take unsigned paths from my user
+remote() {
   local host=$1
-  remote "$host" || return 1
   (cd /tmp && nixos-rebuild "$action" --flake "git+file://$repo?rev=$head#$host" \
-    --build-host "christina@${ip[$host]}" --target-host "christina@${ip[$host]}" --sudo)
+    --build-host "christina@${ip[$host]}" --target-host "christina@${ip[$host]}" --sudo) || return 1
+  [ "$action" = dry-activate ] || update_clone "$host"
+}
+
+# ~/nixos-dotfiles on the host follows what it runs, to read there and to rebuild from without mjolnir.
+# git refuses when it has local edits; that is only a note, the host itself is deployed
+update_clone() {
+  local host=$1
+  timeout 60 git -C "$repo" push --quiet \
+    --receive-pack="git -c receive.denyCurrentBranch=updateInstead receive-pack" \
+    "ssh://christina@${ip[$host]}/home/christina/nixos-dotfiles" "$head:refs/heads/main" ||
+    echo "note: $host is deployed, but its ~/nixos-dotfiles was not updated" >&2
 }
 
 local_mjolnir() {
   (cd /tmp && sudo nixos-rebuild "$action" --flake "$repo#mjolnir")
 }
+
+for h in "${hosts[@]}"; do
+  if [ "$h" != mjolnir ]; then
+    check_pushed || exit 1
+    break
+  fi
+done
 
 ok=()
 failed=()
@@ -87,8 +105,6 @@ for h in "${hosts[@]}"; do
   printf '\n== %s (%s)\n' "$h" "$action"
   if [ "$h" = mjolnir ]; then
     if local_mjolnir; then ok+=("$h"); else failed+=("$h"); fi
-  elif [ "$h" = njord ] || [ "$h" = elitebook ] || [ "$h" = hermes-nix ] || [ "$h" = openbot ]; then
-    if remote_small "$h"; then ok+=("$h"); else failed+=("$h"); fi
   else
     if remote "$h"; then ok+=("$h"); else failed+=("$h"); fi
   fi
