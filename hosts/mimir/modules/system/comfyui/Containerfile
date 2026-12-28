@@ -1,9 +1,7 @@
 # ComfyUI for mimir's card: the GTX 1070 (Pascal, sm_61) until the two Tesla V100s (Volta, sm_70) come.
 #
-# torch tracks mjolnir's pin (2.11.0), as do the ComfyUI/Manager
-# versions — the two hosts share one model library on odyn, and matching
-# versions keep workflows portable between them. mimir takes the cu126 build of
-# it: the cu128 wheels dropped Pascal and Volta (cu126 keeps them up to torch 2.14).
+# both images use cu126 for pascal and volta. only the raylight image needs
+# newer comfyui for comfy.ldm.minimax and comfy.ldm.wan.model_vsr.
 #
 # Build on mimir:  ./build.sh   → localhost/comfyui:<version>
 # (Self-built local image = pinned by construction; nothing is pulled at runtime.)
@@ -57,6 +55,25 @@ RUN pip install --no-cache-dir -c /tmp/constraints.txt \
 RUN apt-get update \
  && apt-get install -y --no-install-recommends gcc libc6-dev \
  && rm -rf /var/lib/apt/lists/*
+
+# ./build.sh raylight only. bake the node in so it survives podman recreating
+# the container. volta uses torch efficient attention, no downloaded sage kernels.
+ARG WITH_RAYLIGHT=0
+ARG RAYLIGHT_REV=cd80cec2d1e5e1cf57e38c46b5c2992621ef6cd8
+RUN if [ "$WITH_RAYLIGHT" = 1 ]; then \
+      set -eu; \
+      dest=/app/ComfyUI/custom_nodes/raylight; \
+      git init -q "$dest"; \
+      git -C "$dest" fetch --depth=1 https://github.com/komikndr/raylight.git "$RAYLIGHT_REV"; \
+      git -C "$dest" checkout --detach FETCH_HEAD; \
+      test "$(git -C "$dest" rev-parse HEAD)" = "$RAYLIGHT_REV"; \
+      test -f /app/ComfyUI/comfy/ldm/wan/model_vsr.py; \
+      test -f /app/ComfyUI/comfy/ldm/minimax/model.py; \
+      pip install --no-cache-dir -c /tmp/constraints.txt \
+        ray==2.61.0 xfuser==0.4.5 yunchang==0.6.4 hf-transfer==0.1.9; \
+      pip check; \
+      python -c 'import torch, ray; from yunchang.kernels import AttnType; assert torch.version.cuda == "12.6"; assert "TORCH_EFFICIENT" in AttnType.__members__'; \
+    fi
 
 WORKDIR /app/ComfyUI
 EXPOSE 8188

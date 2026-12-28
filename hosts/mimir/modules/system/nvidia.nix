@@ -1,6 +1,12 @@
 { config, lib, pkgs, ... }:
+let
+  stock = !config.hardware.nvdriver.enable;
+in
 {
-  imports = [ ../../../../modules/system/nvidia-driver.nix ];
+  imports = [ ../../../../modules/system/nvidia-driver.nix ./nvdriver ];
+
+  # once both v100s show up on stock 580, set true and use deploy --boot mimir
+  hardware.nvdriver.enable = false;
 
   # headless nvidia compute, no desktop
   nixpkgs.config.allowUnfree = true;
@@ -10,9 +16,9 @@
   nixpkgs.overlays = [ (final: prev: { cudaPackages = final.cudaPackages_12; }) ];
   nixpkgs.config.cudaCapabilities = [ "6.1" "7.0" ];
 
-  services.xserver.videoDrivers = [ "nvidia" ];   # loads the driver, doesn't start x
+  services.xserver.videoDrivers = lib.optional stock "nvidia";   # loads the driver, doesn't start x
 
-  hardware.nvidia = {
+  hardware.nvidia = lib.mkIf stock {
     nvidiaSettings = false;
     # keeps the card set up while idle, so the gpu exporter's nvidia-smi every 15 s
     # only reads numbers instead of waking the card (and its fans)
@@ -29,7 +35,7 @@
 
   # the open module loaded nvidia_uvm at boot, the closed one leaves it to udev. load it early so
   # the cdi spec the containers use always has /dev/nvidia-uvm
-  boot.kernelModules = [ "nvidia_uvm" ];
+  boot.kernelModules = lib.optional stock "nvidia_uvm";
 
   hardware.graphics.enable = true;   # cuda and the containers need these libs
 

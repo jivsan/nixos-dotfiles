@@ -1,12 +1,24 @@
-{ ... }:
+{ lib, ... }:
 let
-  # keep in sync with comfyui/Containerfile + comfyui/build.sh
-  version = "v0.28.2";
+  # leave empty for the 1070. once both v100s are in, use their two numeric cdi
+  # indices here after checking nvidia-smi and building ./comfyui/build.sh raylight.
+  raylightCards = [ ];
+  raylight = raylightCards != [ ];
+  version = if raylight then "v0.47.5-raylight-cd80cec" else "v0.28.2";
 in
 {
   # comfyui as a podman container on the card (cdi, see nvidia.nix). the image is built
   # here from ./comfyui/Containerfile, nothing is pulled:  cd comfyui && ./build.sh
   # models and output are on odyn (vault/comfyui), shared with mjolnir: one catalog for both
+
+  assertions = [{
+    assertion = !raylight || (
+      builtins.length (lib.unique raylightCards) == 2
+      && builtins.length raylightCards == 2
+      && lib.all (id: builtins.isInt id && id >= 0) raylightCards
+    );
+    message = "comfyui raylight needs two distinct numeric v100 cdi indices";
+  }];
 
   boot.supportedFilesystems = [ "nfs" ];
 
@@ -51,7 +63,18 @@ in
     ];
 
     # gpu via cdi, needs hardware.nvidia-container-toolkit (nvidia.nix)
-    extraOptions = [ "--device=nvidia.com/gpu=all" "--pull=never" ];
+    extraOptions = if raylight then
+      (map (id: "--device=nvidia.com/gpu=${toString id}") raylightCards)
+      ++ [ "--pull=never" "--shm-size=8g" ]
+    else [ "--device=nvidia.com/gpu=all" "--pull=never" ];
+    environment = lib.optionalAttrs raylight {
+      CUDA_DEVICE_ORDER = "PCI_BUS_ID";
+      NCCL_P2P_LEVEL = "NVL";
+      NCCL_IB_DISABLE = "1";
+      RAY_USAGE_STATS_ENABLED = "0";
+      HF_HUB_DISABLE_TELEMETRY = "1";
+      DO_NOT_TRACK = "1";
+    };
   };
 
   # no start without the odyn mount, or it serves an empty model library. so comfyui

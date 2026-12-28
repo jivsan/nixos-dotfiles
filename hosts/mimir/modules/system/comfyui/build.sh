@@ -4,7 +4,25 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION=v0.28.2   # keep in sync with comfyui.nix + Containerfile ARG
+# the v100 image has a separate tag. building it leaves the current image alone.
+case "${1:-standard}" in
+  standard)
+    version=v0.28.2
+    tag=$version
+    raylight=0
+    ;;
+  raylight)
+    version=v0.47.5
+    tag=$version-raylight-cd80cec
+    raylight=1
+    ;;
+  *)
+    echo "usage: $0 [standard|raylight]" >&2
+    exit 2
+    ;;
+esac
 
-sudo podman build -t "localhost/comfyui:${VERSION}" -f Containerfile .
-echo "✔ built localhost/comfyui:${VERSION}"
+sudo podman build -t "localhost/comfyui:$tag" \
+  --build-arg "COMFYUI_VERSION=$version" --build-arg "WITH_RAYLIGHT=$raylight" \
+  -f Containerfile .
+echo "built localhost/comfyui:$tag"
