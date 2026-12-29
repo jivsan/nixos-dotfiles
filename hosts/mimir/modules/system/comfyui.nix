@@ -2,7 +2,7 @@
 let
   # both images see only the V100s. build the matching tag before switching.
   raylight = true;
-  version = if raylight then "v0.47.5-raylight-cd80cec" else "v0.28.2";
+  version = if raylight then "v0.50.0-raylight-cd80cec-manager" else "v0.28.2";
 in
 {
   # comfyui as a podman container on the card (cdi, see nvidia.nix). the image is built
@@ -34,6 +34,8 @@ in
     "d /var/lib/comfyui       0755 root root -"
     "d /var/lib/comfyui/user  0755 root root -"
     "d /var/lib/comfyui/temp  0755 root root -"
+    "d /var/lib/comfyui/custom_nodes 0755 root root -"
+    "d /var/lib/comfyui/venv         0755 root root -"
   ];
 
   virtualisation.oci-containers.backend = "podman";
@@ -41,7 +43,8 @@ in
     image = "localhost/comfyui:${version}";
     autoStart = true;
 
-    ports = [ "0.0.0.0:8188:8188" ];
+    # edda talks to loopback. i use the second address from mjolnir.
+    ports = [ "127.0.0.1:8188:8188" "10.0.20.18:8188:8188" ];
 
     volumes = [
       "/mnt/odyn/comfyui/models:/app/ComfyUI/models"
@@ -49,6 +52,10 @@ in
       "/mnt/odyn/comfyui/input:/app/ComfyUI/input"
       "/var/lib/comfyui/user:/app/ComfyUI/user"
       "/var/lib/comfyui/temp:/app/ComfyUI/temp"
+    ] ++ lib.optionals raylight [
+      # keep manager installs across container updates and leave bundled raylight visible.
+      "/var/lib/comfyui/custom_nodes:/app/custom_nodes"
+      "/var/lib/comfyui/venv:/app/venv"
     ];
 
     # gpu via cdi, needs hardware.nvidia-container-toolkit (nvidia.nix)
@@ -72,6 +79,19 @@ in
   # (and the discord bot, when it's on) needs odyn up
   systemd.services.podman-comfyui.unitConfig.RequiresMountsFor = "/mnt/odyn/comfyui";
 
-  # web ui, mjolnir opens it at http://10.0.20.18:8188
-  networking.firewall.allowedTCPPorts = [ 8188 ];
+  # podman forwards published ports before the input firewall sees them.
+  # check the source on the lan before address translation, like wowsims.
+  networking.firewall.extraCommands = ''
+    iptables -t raw -N comfyui-only 2>/dev/null || iptables -t raw -F comfyui-only
+    iptables -t raw -A comfyui-only -i lo -j RETURN
+    iptables -t raw -A comfyui-only -i enp5s0 -s 10.0.20.100 -m mac --mac-source a0:36:9f:63:87:e6 -j RETURN
+    iptables -t raw -A comfyui-only -j DROP
+    iptables -t raw -C PREROUTING -p tcp -d 10.0.20.18 --dport 8188 -j comfyui-only 2>/dev/null \
+      || iptables -t raw -A PREROUTING -p tcp -d 10.0.20.18 --dport 8188 -j comfyui-only
+  '';
+  networking.firewall.extraStopCommands = ''
+    iptables -t raw -D PREROUTING -p tcp -d 10.0.20.18 --dport 8188 -j comfyui-only 2>/dev/null || true
+    iptables -t raw -F comfyui-only 2>/dev/null || true
+    iptables -t raw -X comfyui-only 2>/dev/null || true
+  '';
 }

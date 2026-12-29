@@ -1,10 +1,4 @@
-# ComfyUI for mimir's card: the GTX 1070 (Pascal, sm_61) until the two Tesla V100s (Volta, sm_70) come.
-#
-# both images use cu126 for pascal and volta. only the raylight image needs
-# newer comfyui for comfy.ldm.minimax and comfy.ldm.wan.model_vsr.
-#
-# Build on mimir:  ./build.sh   → localhost/comfyui:<version>
-# (Self-built local image = pinned by construction; nothing is pulled at runtime.)
+# ./build.sh raylight builds for mimir's two v100s. both images stay on cu126.
 
 FROM docker.io/library/python:3.12-slim
 
@@ -28,9 +22,7 @@ RUN git clone --depth 1 --branch ${COMFYUI_VERSION} \
       https://github.com/comfyanonymous/ComfyUI.git /app/ComfyUI \
  && pip install --no-cache-dir -c /tmp/constraints.txt -r /app/ComfyUI/requirements.txt
 
-# Custom nodes the bot's face refinement needs (DetailerForEach + Ultralytics
-# detector). Baked into the image because NixOS oci-containers recreates the
-# container filesystem on every restart — runtime pip installs don't survive.
+# keep the bot's face refinement nodes in the image alongside raylight.
 RUN git clone --depth 1 --branch ${IMPACT_PACK_VERSION} \
       https://github.com/ltdrdata/ComfyUI-Impact-Pack.git \
       /app/ComfyUI/custom_nodes/ComfyUI-Impact-Pack \
@@ -42,12 +34,13 @@ RUN git clone --depth 1 --branch ${IMPACT_PACK_VERSION} \
  && pip install --no-cache-dir -c /tmp/constraints.txt \
       -r /app/ComfyUI/custom_nodes/ComfyUI-Impact-Subpack/requirements.txt
 
-# ComfyUI-Manager — as of ComfyUI 0.28 this is a first-class integration, NOT a
-# custom node: nodes.py does `import comfyui_manager` guarded by
-# --enable-manager (see CMD). Do *not* clone it into custom_nodes/ — Manager 4.x
-# has no root __init__.py and ComfyUI's loader would silently fail to import it.
-RUN pip install --no-cache-dir -c /tmp/constraints.txt \
-      comfyui-manager==${MANAGER_VERSION}
+# use comfyui's matching manager pin (4.7 for v0.50.0). the old image keeps 4.2.2.
+ARG WITH_RAYLIGHT=0
+RUN if [ "$WITH_RAYLIGHT" = 1 ]; then \
+      pip install --no-cache-dir -c /tmp/constraints.txt -r /app/ComfyUI/manager_requirements.txt; \
+    else \
+      pip install --no-cache-dir -c /tmp/constraints.txt comfyui-manager==${MANAGER_VERSION}; \
+    fi
 
 # triton (torch's JIT dep) compiles a tiny C module at CUDA init — without a
 # compiler in the image the container dies with "Failed to find C compiler".
@@ -58,7 +51,6 @@ RUN apt-get update \
 
 # ./build.sh raylight only. bake the node in so it survives podman recreating
 # the container. volta uses torch efficient attention, no downloaded sage kernels.
-ARG WITH_RAYLIGHT=0
 ARG RAYLIGHT_REV=cd80cec2d1e5e1cf57e38c46b5c2992621ef6cd8
 RUN if [ "$WITH_RAYLIGHT" = 1 ]; then \
       set -eu; \
@@ -75,10 +67,19 @@ RUN if [ "$WITH_RAYLIGHT" = 1 ]; then \
       python -c 'import torch, ray; from yunchang.kernels import AttnType; assert torch.version.cuda == "12.6"; assert "TORCH_EFFICIENT" in AttnType.__members__'; \
     fi
 
+# keep manager's additions on their own volumes. keep the cuda build suffixes
+# in the runtime constraints so a node cannot silently pull in a different torch.
+COPY extra_model_paths.yaml /app/ComfyUI/extra_model_paths.yaml
+COPY entrypoint.sh /usr/local/bin/comfyui-entrypoint
+RUN chmod +x /usr/local/bin/comfyui-entrypoint \
+ && mkdir -p /app/custom_nodes /app/venv \
+ && python -c 'from importlib.metadata import version; [print(p + "==" + version(p)) for p in ("torch", "torchvision", "torchaudio", "comfyui-manager")]' > /app/constraints.txt \
+ && if [ "$WITH_RAYLIGHT" = 1 ]; then \
+      printf 'ray==2.61.0\nxfuser==0.4.5\nyunchang==0.6.4\n' >> /app/constraints.txt; \
+    fi
+
 WORKDIR /app/ComfyUI
 EXPOSE 8188
-# --enable-manager-legacy-ui is what actually draws the Manager button next to
-# Run: Manager 4.2.2 serves its API under /v2/, while the frontend pinned by
-# ComfyUI 0.28.2 still calls the unprefixed customnode/* paths and 404s.
+ENTRYPOINT ["/usr/local/bin/comfyui-entrypoint"]
 CMD ["python", "main.py", "--listen", "0.0.0.0", "--port", "8188", \
      "--enable-manager", "--enable-manager-legacy-ui"]

@@ -1,0 +1,5 @@
+# manager installs in the first custom_nodes path. keep the image's built-in
+# nodes visible in /app/ComfyUI/custom_nodes alongside the persistent ones.
+persistent:
+  is_default: true
+  custom_nodes: /app/custom_nodes

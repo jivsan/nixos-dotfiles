@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Build the pinned ComfyUI image on mimir. Run after changing the Containerfile,
-# then `sudo nixos-rebuild switch --flake .#mimir` to (re)start the container.
+# build the pinned image before deploying the matching tag from mjolnir.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -12,8 +11,8 @@ case "${1:-standard}" in
     raylight=0
     ;;
   raylight)
-    version=v0.47.5
-    tag=$version-raylight-cd80cec
+    version=v0.50.0
+    tag=$version-raylight-cd80cec-manager
     raylight=1
     ;;
   *)
