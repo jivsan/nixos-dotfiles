@@ -1,7 +1,7 @@
 { lib, ... }:
 let
-  # both images see only the V100s. enable raylight once the local image is built.
-  raylight = false;
+  # both images see only the V100s. build the matching tag before switching.
+  raylight = true;
   version = if raylight then "v0.47.5-raylight-cd80cec" else "v0.28.2";
 in
 {
