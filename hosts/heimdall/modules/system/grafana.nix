@@ -62,6 +62,8 @@ let
     cp ${./switch-dashboard.json} $out/dashboards-json/switch.json
     cp ${./pfsense-geomap-dashboard.json} $out/dashboards-json/pfsense-geomap.json
     cp ${./ai-gateway-dashboard.json} $out/dashboards-json/ai-gateway.json
+    # grafana.com 11752 rewritten for mimir: host label, dcgm's nvlink counters, today's panel types
+    cp ${./gpu-nodes-dashboard.json} $out/dashboards-json/gpu-nodes.json
     # these two were made in the web page; saved as files 2026-10-22 when grafana moved to appdb
     cp ${./node-exporter-full-dashboard.json} $out/dashboards-json/node-exporter-full.json
     cp ${./pfsense-system-dashboard.json} $out/dashboards-json/pfsense-system.json

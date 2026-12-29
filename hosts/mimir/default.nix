@@ -29,6 +29,7 @@
     ./modules/system/embeddings.nix       # Qwen3-Embedding-4B for vault search and placement (heimdall)
     ./modules/system/exporters.nix        # host numbers for heimdall's prometheus
     ./modules/system/gpu-exporter.nix     # gpu numbers for heimdall's prometheus
+    ./modules/system/dcgm-exporter.nix    # nvlink and more gpu numbers, for the gpu nodes dashboard
 #   ./modules/system/llm.nix              # chat models for heimdall's ai-gateway, needs a 16 gb card
     ./modules/system/octane-node.nix    # octane render node for mjolnir
     ./modules/system/test-node.nix        # the agents' blender test node (mimir-blender runs blender-job here)

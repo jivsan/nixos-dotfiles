@@ -106,6 +106,7 @@ in
     };
     podman-comfyui = needsCdi;
     podman-immich-machine-learning = needsCdi;
+    podman-dcgm-exporter = lib.mkIf stock needsCdi;   # no container in the nvdriver entry, so no unit either
     llama-cpp = needsGpus // {
       serviceConfig.EnvironmentFile = "/run/mimir-gpus/notes";
     };

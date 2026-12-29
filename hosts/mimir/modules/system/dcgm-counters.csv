@@ -1,0 +1,14 @@
+# what dcgm-exporter collects for the gpu nodes dashboard: metric, prometheus type, help
+# the lowercase names are the old ones the dashboard was made for. the gtx 1070 has no DCGM_FI_PROF / dcgm_fi_prof ones
+dcgm_sm_clock, gauge, SM clock (MHz).
+dcgm_memory_clock, gauge, Memory clock (MHz).
+dcgm_gpu_temp, gauge, GPU temperature (C).
+dcgm_power_usage, gauge, Power draw (W).
+dcgm_gpu_utilization, gauge, GPU utilization (%).
+dcgm_mem_copy_utilization, gauge, Memory utilization (%).
+dcgm_fb_free, gauge, Memory free (MiB).
+dcgm_fb_used, gauge, Memory used (MiB).
+DCGM_FI_PROF_NVLINK_TX_BYTES, gauge, NVLink sent (bytes per second).
+DCGM_FI_PROF_NVLINK_RX_BYTES, gauge, NVLink received (bytes per second).
+dcgm_fi_prof_pcie_tx_bytes, gauge, PCIe sent (bytes per second).
+dcgm_fi_prof_pcie_rx_bytes, gauge, PCIe received (bytes per second).
