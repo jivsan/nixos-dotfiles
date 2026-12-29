@@ -1,6 +1,7 @@
 { config, lib, pkgs, ... }:
 let
   stock = !config.hardware.nvdriver.enable;
+  v100Watts = 200;
 in
 {
   imports = [ ../../../../modules/system/nvidia-driver.nix ./nvdriver ];
@@ -80,9 +81,9 @@ in
           exit 1
         fi
         for gpu in "''${v100[@]}"; do
-          nvidia-smi -i "$gpu" -pl 150
+          nvidia-smi -i "$gpu" -pl ${toString v100Watts}
           cap=$(nvidia-smi -i "$gpu" --query-gpu=enforced.power.limit --format=csv,noheader,nounits)
-          [[ "$cap" =~ ^150([.]0+)?$ ]] || { echo "unexpected V100 limit $cap" >&2; exit 1; }
+          [[ "$cap" =~ ^${toString v100Watts}([.]0+)?$ ]] || { echo "unexpected V100 limit $cap" >&2; exit 1; }
         done
         echo "CUDA_VISIBLE_DEVICES=''${gtx[0]}" > "$RUNTIME_DIRECTORY/notes"
         jq -n --arg g "''${gtx[0]}" --arg a "''${v100[0]}" --arg b "''${v100[1]}" \
