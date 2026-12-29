@@ -14,7 +14,7 @@ let
   # FILL-IN before the first deploy: the step "pushed" of the ci run in wowsims-image prints the
   # whole git.oryxserver.org/jivsan/wowsims-image:<tag>@sha256:<digest>. until then the check at
   # the bottom stops every build of mimir, ci's too
-  image = "git.oryxserver.org/jivsan/wowsims-image:2026.12.28-173339-c366002@sha256:da60ea83e422ca60fb5085e06d9005e1088542a1602c73d8ec92a7330ee97c54";
+  image = "git.oryxserver.org/jivsan/wowsims-image:2026.12.29-053240-46742a7@sha256:75c08561483865eaf8b4e0c564c1d9820c65b0dc82f6986bf1c7ffe14662fded";
 
   # wowsims' own docker-compose.yml uses it too, and nothing else on mimir does
   port = 18790;
