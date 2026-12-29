@@ -1,6 +1,7 @@
 { pkgs, kernelPackages }:
 let
   inherit (kernelPackages) kernel;
+  kmodigest = kernelPackages.callPackage ({ buildPackages }: buildPackages.kmodigest) { };
   rev = "0dbf61fa4669c8004ce45e9729803a3a3bb43aa8";
   src = pkgs.fetchFromGitHub {
     owner = "nvdriver";
@@ -59,6 +60,13 @@ in
       install -Dm644 kernel-open/nvidia_rs.ko "$out/lib/modules/${kernel.modDirVersion}/extra/nvidia_rs.ko"
       install -Dm755 tools/bind_dev_nodes.sh "$out/libexec/nvdriver-devnodes"
       runHook postInstall
+    '';
+    # We install only the compute module, so run nixpkgs' modules_install
+    # signing step on its final stripped bytes. NixOS collects the .cer too.
+    postFixup = ''
+      module="$out/lib/modules/${kernel.modDirVersion}/extra/nvidia_rs.ko"
+      ${pkgs.lib.getExe kmodigest} "$module"
+      test -s "$module.cer"
     '';
   };
 }
