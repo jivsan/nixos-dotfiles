@@ -32,11 +32,13 @@ in
 {
   inherit userspace;
 
-  firmware = pkgs.runCommand "nvdriver-gv100-firmware-${userspace.version}" { } ''
-    ${pkgs.python3}/bin/python3 ${src}/tools/extract_gv100_firmware.py \
-      --family gv100 --rm-object ${userspace.modsrc}/nvidia/nv-kernel.o_binary \
-      --out "$out/lib/firmware/nvidia-rs/${userspace.version}/gv100.fw" \
-      --manifest "$TMPDIR/manifest.json"
+  firmware = pkgs.runCommand "nvdriver-mimir-firmware-${userspace.version}" { } ''
+    for family in gv100 gp10x; do
+      ${pkgs.python3}/bin/python3 ${src}/tools/extract_gv100_firmware.py \
+        --family "$family" --rm-object ${userspace.modsrc}/nvidia/nv-kernel.o_binary \
+        --out "$out/lib/firmware/nvidia-rs/${userspace.version}/$family.fw" \
+        --manifest "$TMPDIR/$family.json"
+    done
   '';
 
   driver = kernel.stdenv.mkDerivation {

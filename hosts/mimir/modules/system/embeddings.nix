@@ -44,8 +44,7 @@ in
     settings = common // window 8192 // {
       port = notesPort;
       threads = 16;                       # the physical cores, for whatever doesn't fit the card
-      # the card is shared with comfyui, immich and the octane node: -ngl stays auto, so --fit only
-      # loads what fits (1 gb margin), and after 2 idle minutes it lets go of the card
+      # share the 1070 with immich. let llama.cpp fit the model, then release it when idle
       sleep-idle-seconds = 120;
     };
   };
@@ -54,11 +53,13 @@ in
   # one pass, so a question sent above would wait for the note being embedded
   systemd.services.llama-cpp-query = {
     description = "LLaMA C++ server: question embeddings for the muninn bridge";
-    inherit (config.systemd.services.llama-cpp) after wantedBy;
+    after = [ "network.target" ];
+    inherit (config.systemd.services.llama-cpp) wantedBy;
     serviceConfig = config.systemd.services.llama-cpp.serviceConfig // {
       StateDirectory = "llama-cpp-query";
       CacheDirectory = "llama-cpp-query";
       WorkingDirectory = "/var/lib/llama-cpp-query";
+      EnvironmentFile = [ ];
       Environment = [ "LLAMA_CACHE=/var/cache/llama-cpp-query" ];
       ExecStart = "${pkgs.llama-cpp}/bin/llama-server ${utils.escapeSystemdExecArgs queryFlags}";
       ExecStartPost = warmUp;

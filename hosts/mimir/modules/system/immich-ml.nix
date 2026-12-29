@@ -29,7 +29,7 @@ in
     };
 
     # gpu via cdi, needs hardware.nvidia-container-toolkit (nvidia.nix)
-    extraOptions = [ "--device=nvidia.com/gpu=all" ];
+    extraOptions = [ "--device=nvidia.com/gpu=gtx1070" ];
   };
 
   networking.firewall.allowedTCPPorts = [ 3003 ];

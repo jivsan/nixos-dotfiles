@@ -7,13 +7,9 @@ let
     requires = [ "nvdriver-devnodes.service" ];
     after = [ "nvdriver-devnodes.service" ];
   };
-  needsCdi = {
-    requires = [ "nvidia-container-toolkit-cdi-generator.service" ];
-    after = [ "nvidia-container-toolkit-cdi-generator.service" ];
-  };
 in
 {
-  options.hardware.nvdriver.enable = lib.mkEnableOption "nvdriver for mimir's two v100 sxm2 cards";
+  options.hardware.nvdriver.enable = lib.mkEnableOption "nvdriver for mimir's two v100 sxm2 cards and gtx 1070";
 
   config = lib.mkIf config.hardware.nvdriver.enable {
     # keep nvidia-smi, cuda and the exporter on the same libraries without loading nvidia.ko
@@ -47,7 +43,7 @@ in
 
     systemd.services = {
       nvdriver-devnodes = {
-        description = "Load nvdriver for both V100s and expose CUDA device nodes";
+        description = "Load nvdriver for both V100s and the GTX 1070";
         wantedBy = [ "multi-user.target" ];
         after = [ "systemd-modules-load.service" "systemd-udev-trigger.service" ];
         path = [ pkgs.bash pkgs.kmod pkgs.systemd pkgs.util-linux pkgs.gawk pkgs.gnugrep pkgs.coreutils ];
@@ -56,7 +52,7 @@ in
           RemainAfterExit = true;
           ExecStop = "${driver}/libexec/nvdriver-devnodes --unbind";
         };
-        # load here instead of boot.kernelModules so the 1070 never ends up in pci_target
+        # select only the installed compute cards, even when PCI bus numbers change
         script = ''
           set -euo pipefail
           # nvidia_rs also publishes /sys/module/nvidia as a symlink
@@ -65,34 +61,39 @@ in
             exit 1
           fi
           cards=()
+          pascal=()
           for dev in /sys/bus/pci/devices/*; do
-            [[ $(<"$dev/vendor") == 0x10de && $(<"$dev/device") == 0x1db1 ]] || continue
-            cards+=("''${dev##*/}")
+            [[ $(<"$dev/vendor") == 0x10de ]] || continue
+            case $(<"$dev/device") in
+              0x1db1) cards+=("''${dev##*/}") ;;
+              0x1b81) pascal+=("''${dev##*/}") ;;
+            esac
           done
           if (( ''${#cards[@]} != 2 )); then
             echo "expected two V100 SXM2 16 GB cards (10de:1db1), found ''${#cards[@]}" >&2
             exit 1
           fi
-          modprobe nvidia_rs "pci_target=''${cards[0]},''${cards[1]}"
+          if (( ''${#pascal[@]} != 1 )); then
+            echo "expected one GTX 1070 (10de:1b81)" >&2
+            exit 1
+          fi
+          cards+=("''${pascal[0]}")
+          modprobe nvidia_rs "pci_target=$(IFS=,; echo "''${cards[*]}")"
           for card in "''${cards[@]}"; do
             if [[ ! -e /sys/bus/pci/drivers/nvidia_rs/$card ]]; then
               echo "nvdriver did not bind $card" >&2
               exit 1
             fi
           done
-          udevadm wait --timeout=60 /dev/nvidia-rs-rmapi-ctl /dev/nvidia-rs-rmapi-gpu{0,1} /dev/nvidia-rs-uvm
+          udevadm wait --timeout=60 /dev/nvidia-rs-rmapi-ctl /dev/nvidia-rs-rmapi-gpu{0,1,2} /dev/nvidia-rs-uvm
           ${driver}/libexec/nvdriver-devnodes --bind
-          for node in /dev/nvidia{ctl,0,1,-uvm}; do
+          for node in /dev/nvidia{ctl,0,1,2,-uvm}; do
             test -c "$node"
           done
         '';
       };
-      nvidia-container-toolkit-cdi-generator = needsDriver;
+      mimir-gpus = needsDriver;
       nvidia-gpu-exporter = needsDriver;
-      llama-cpp = needsDriver;
-      octane-node = needsDriver;
-      podman-comfyui = needsCdi;
-      podman-immich-machine-learning = needsCdi;
     };
   };
 }

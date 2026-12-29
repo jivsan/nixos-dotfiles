@@ -5,8 +5,8 @@ in
 {
   imports = [ ../../../../modules/system/nvidia-driver.nix ./nvdriver ];
 
-  # once both v100s show up on stock 580, set true and use deploy --boot mimir
-  hardware.nvdriver.enable = false;
+  # ordinary boots stay on 580. select the experimental entry for one boot with bootctl.
+  specialisation.nvdriver.configuration.hardware.nvdriver.enable = lib.mkForce true;
 
   # headless nvidia compute, no desktop
   nixpkgs.config.allowUnfree = true;
@@ -24,7 +24,7 @@ in
     # only reads numbers instead of waking the card (and its fans)
     nvidiaPersistenced = true;
 
-    # the gtx 1070 (pascal, until the v100s come) and the v100s (volta) only run on the 580
+    # the gtx 1070 (pascal) and the v100s (volta) only run on the 580
     # legacy branch, closed module. this overrides the shared module for mimir only, mjolnir keeps
     # the open stable driver. same patchelf fix as the shared module
     open = lib.mkForce false;
@@ -39,8 +39,77 @@ in
 
   hardware.graphics.enable = true;   # cuda and the containers need these libs
 
-  # cdi for podman: immich-ml and comfyui ask for --device nvidia.com/gpu=all
-  hardware.nvidia-container-toolkit.enable = true;
+  # keep numeric CDI names too. resolve model roles from the current UUIDs at boot.
+  hardware.nvidia-container-toolkit = {
+    enable = true;
+    extraArgs = [ "--device-name-strategy=uuid" ];
+  };
+
+  systemd.services = let
+    needsGpus = {
+      requires = [ "mimir-gpus.service" ];
+      after = [ "mimir-gpus.service" ];
+    };
+    needsCdi = {
+      requires = [ "nvidia-container-toolkit-cdi-generator.service" ];
+      after = [ "nvidia-container-toolkit-cdi-generator.service" ];
+    };
+  in {
+    mimir-gpus = {
+      description = "Identify Mimir's GPUs and cap each V100 before use";
+      after = lib.optional stock "nvidia-persistenced.service";
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        RuntimeDirectory = "mimir-gpus";
+      };
+      path = [ config.hardware.nvidia.package.bin pkgs.jq ];
+      script = ''
+        set -euo pipefail
+        v100=()
+        gtx=()
+        while IFS=', ' read -r id uuid; do
+          [[ "$uuid" =~ ^GPU-[0-9a-fA-F-]+$ ]] || exit 1
+          case "''${id,,}" in
+            0x1db110de) v100+=("$uuid") ;;
+            0x1b8110de) gtx+=("$uuid") ;;
+          esac
+        done < <(nvidia-smi --query-gpu=pci.device_id,uuid --format=csv,noheader)
+        if (( ''${#v100[@]} != 2 || ''${#gtx[@]} != 1 )); then
+          echo "expected two V100 SXM2s and one GTX 1070" >&2
+          exit 1
+        fi
+        for gpu in "''${v100[@]}"; do
+          nvidia-smi -i "$gpu" -pl 150
+          cap=$(nvidia-smi -i "$gpu" --query-gpu=enforced.power.limit --format=csv,noheader,nounits)
+          [[ "$cap" =~ ^150([.]0+)?$ ]] || { echo "unexpected V100 limit $cap" >&2; exit 1; }
+        done
+        echo "CUDA_VISIBLE_DEVICES=''${gtx[0]}" > "$RUNTIME_DIRECTORY/notes"
+        jq -n --arg g "''${gtx[0]}" --arg a "''${v100[0]}" --arg b "''${v100[1]}" \
+          '{($g):"gtx1070", ($a):"v100a", ($b):"v100b"}' > "$RUNTIME_DIRECTORY/roles.json"
+      '';
+    };
+
+    # Add aliases for Podman without relying on PCI enumeration order or publishing UUIDs.
+    nvidia-container-toolkit-cdi-generator = needsGpus // {
+      postStart = ''
+        set -eu
+        spec="$RUNTIME_DIRECTORY/nvidia-container-toolkit.json"
+        ${pkgs.jq}/bin/jq -e --slurpfile roles /run/mimir-gpus/roles.json '
+          [.devices[] | .name = $roles[0][.name] | select(.name)] as $named
+          | if ([$named[].name] | sort) == ["gtx1070","v100a","v100b"]
+            then .devices += $named else error("missing GPU in CDI spec") end
+        ' "$spec" > "$spec.tmp"
+        mv "$spec.tmp" "$spec"
+      '';
+    };
+    podman-comfyui = needsCdi;
+    podman-immich-machine-learning = needsCdi;
+    llama-cpp = needsGpus // {
+      serviceConfig.EnvironmentFile = "/run/mimir-gpus/notes";
+    };
+    octane-node = needsGpus;
+  };
 
   environment.systemPackages = with pkgs; [
     nvtopPackages.nvidia
