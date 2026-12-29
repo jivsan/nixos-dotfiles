@@ -73,7 +73,9 @@ COPY extra_model_paths.yaml /app/ComfyUI/extra_model_paths.yaml
 COPY entrypoint.sh /usr/local/bin/comfyui-entrypoint
 RUN chmod +x /usr/local/bin/comfyui-entrypoint \
  && mkdir -p /app/custom_nodes /app/venv \
- && python -c 'from importlib.metadata import version; [print(p + "==" + version(p)) for p in ("torch", "torchvision", "torchaudio", "comfyui-manager")]' > /app/constraints.txt \
+ && python -c 'from importlib.metadata import version; from packaging.requirements import Requirement; \
+      names = {Requirement(s).name for line in open("/app/ComfyUI/requirements.txt") if (s := line.split("#")[0].strip())}; \
+      print("\n".join(p + "==" + version(p) for p in sorted(names | {"torch", "torchvision", "torchaudio", "comfyui-manager"})))' > /app/constraints.txt \
  && if [ "$WITH_RAYLIGHT" = 1 ]; then \
       printf 'ray==2.61.0\nxfuser==0.4.5\nyunchang==0.6.4\n' >> /app/constraints.txt; \
     fi
