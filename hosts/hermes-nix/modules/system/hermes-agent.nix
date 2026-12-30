@@ -63,7 +63,7 @@ in
       compression = {
         provider = "custom:mimir";
         model = "edda-chat";
-        reasoning_effort = "none";
+        reasoning_effort = "high";
         timeout = 1800;
         no_progress_timeout = 1800;
         fallback_chain = [ ];
@@ -76,7 +76,7 @@ in
       api_max_retries = 1;
       auto_recovery_cycles = 0;
       offline_wait_minutes = 0;
-      reasoning_effort = "none";   # mimir turns this into max
+      reasoning_effort = "high";   # mistral has low, high and max. max kept polishing for ages
       local_stream_stale_timeout = 1800;
       turn_liveness.timeout_s = 1860;
     };
