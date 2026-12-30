@@ -29,33 +29,57 @@ in
   services.hermes-agent = {
     enable = true;
     addToSystemPackages = true;
-    # gpt-6.3-astra on my chatgpt plan, until a local model runs on mimir's v100s. no api key: the login
-    # is hermes' own, made once on this vm with `hermes auth add openai-codex` (a code i type in on
-    # chatgpt.com); it lives in /var/lib/hermes/.hermes and hermes renews it by itself
+    # mistral 5 nano on mimir's v100s (edda-chat) and nothing else: no cloud login, no backup model.
+    # it goes through the relay on this vm (~/my-code/hermes-nix/mimir), with MIMIR_CHAT_KEY from
+    # /etc/hermes/env. the same values as in the mimir profile there, which the cli and t3 code use.
+    # the module only adds to config.yaml: what i take out here has to be deleted there by hand too
     settings.model = {
-      provider = "openai-codex";
-      default = "gpt-6.3-astra";
+      provider = "custom:mimir";
+      default = "edda-chat";
+      streaming = true;
+      context_length = 262144;
+      supports_vision = false;
     };
-    # kimi k3 on my kimi pro plan stays as the first backup (KIMI_API_KEY=sk-kimi-... in /etc/hermes/env),
-    # on the overseas endpoint (api.kimi.ai; api.kimi.com is the china one)
-    settings.providers.kimi-plan = {
-      api = "https://api.kimi.ai/coding/v1";
-      key_env = "KIMI_API_KEY";
+    settings.providers.mimir = {
+      api = "http://127.0.0.1:18091/v1";
+      key_env = "MIMIR_CHAT_KEY";
       transport = "chat_completions";
-      models.k3 = { context_length = 1048576; supports_vision = true; };
+      models.edda-chat = { context_length = 262144; supports_vision = false; };
     };
-    # when chatgpt's limits run out the turn moves to the kimi plan, then to kimi k3 on openrouter
-    # (OPENROUTER_API_KEY=... in /etc/hermes/env), sail research only, like on yggdrasil. a backup without
-    # its key is skipped
-    settings.fallback_providers = [
-      # hermes knows kimi only by api.kimi.com, so its kimi tool-call fix is switched on by hand
-      { provider = "custom:kimi-plan"; model = "k3"; reasoning_echo = true; }
-      { provider = "openrouter"; model = "moonshotai/kimi-k3"; }
-    ];
-    settings.provider_routing.only = [ "sail-research/fp4" ];
+    # hermes looks up the time limits under this name. half an hour: mistral can be slow to start
+    settings.providers.custom.models.edda-chat = {
+      timeout_seconds = 1800;
+      stale_timeout_seconds = 1800;
+    };
+    settings.fallback_providers = [ ];
+    settings.compression.threshold = 0.90;
+    # mistral takes one request at a time, so nothing may ask it things in the background
+    settings.approvals.mode = "manual";
+    settings.curator.enabled = false;
+    settings.auxiliary = {
+      transient_retries = 0;
+      background_review.enabled = false;
+      title_generation.enabled = false;
+      compression = {
+        provider = "custom:mimir";
+        model = "edda-chat";
+        reasoning_effort = "none";
+        timeout = 1800;
+        no_progress_timeout = 1800;
+        fallback_chain = [ ];
+      };
+    };
     # mcp tools are loaded only when needed
     settings.tools.tool_search.enabled = "on";
-    settings.agent.disabled_toolsets = [ "cronjob" "session_search" "tts" ];
+    settings.agent = {
+      disabled_toolsets = [ "cronjob" "session_search" "tts" ];
+      api_max_retries = 1;
+      auto_recovery_cycles = 0;
+      offline_wait_minutes = 0;
+      reasoning_effort = "none";   # mimir turns this into max
+      local_stream_stale_timeout = 1800;
+      turn_liveness.timeout_s = 1860;
+    };
     # every reasoning line redraws the cli's status bar, and it flickers over ssh
     settings.display.show_reasoning = false;
     # claude's skills and notes (skill `claude-memory`), pushed from mjolnir by `claude-to-hermes`.
