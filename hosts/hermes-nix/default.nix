@@ -13,6 +13,7 @@
     ../../modules/system/users.nix
 
     ./modules/system/hermes-agent.nix   # hermes, and what it reads: my vault, the graphs, my dotfiles, claude's notes
+    ./modules/system/t3code.nix         # t3 code server, so hermes with mistral is also in t3 on mjolnir
   ];
 
   networking.hostName = "hermes-nix";

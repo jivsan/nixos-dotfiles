@@ -154,7 +154,8 @@ install script is in `hosts/yggdrasil/install.sh`.
 
 **hermes-nix, hermes on its own.** a light vm on garm with only hermes and what it needs to know my setup: the
 vault with my session reports, the knowledge graphs, my dotfiles and claude's notes. opentofu makes the vm
-(`~/my-code/hermes-nix`), and after one install it's `deploy hermes-nix` like the rest.
+(`~/my-code/hermes-nix`), and after one install it's `deploy hermes-nix` like the rest. it's in t3 code on mjolnir too,
+with mistral on mimir as the model (`hosts/hermes-nix/modules/system/t3code.nix`).
 
 **openbot, my agents in a box.** openbot (openbot.run) runs claude and codex on my claude and chatgpt plans, and i
 use it from openbot.run/app or my phone. its agents have full access inside their container and never ask, so the
