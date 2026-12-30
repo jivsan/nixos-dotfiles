@@ -19,7 +19,7 @@ in
   imports = [ ../../../../modules/system/t3code-server.nix ];
 
   # the shared module starts it for me, here it's for hermes. t3's threads and settings are in
-  # /var/lib/hermes/.t3, projects go in the workspace
+  # /var/lib/hermes/.t3, projects go in ~/projects (/var/lib/hermes/projects), like on my other hosts
   systemd.user.services.t3code = {
     unitConfig.ConditionUser = lib.mkForce "hermes";
     path = lib.mkForce [ "/run/current-system/sw" ];
