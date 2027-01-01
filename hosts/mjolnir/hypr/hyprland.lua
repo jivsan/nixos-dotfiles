@@ -66,7 +66,14 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hypridle")
     -- my equalizer. home-manager starts it with the graphical session, which only oxwm brings up,
     -- so here it is started by hand (the first command hands systemd this session's display)
-    hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP; systemctl --user start easyeffects")
+    -- the screen picker needs the portal. hyprland 0.55 leaves graphical-session.target
+    -- inactive, so start just the portal after systemd knows which display to use.
+    hl.exec_cmd([[
+        systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
+        systemctl --user start easyeffects
+        systemctl --user is-active --quiet graphical-session.target ||
+            systemctl --user --job-mode=ignore-requirements start xdg-desktop-portal.service
+    ]])
     local main, side = output_of(MAIN) or "DP-3", output_of(SIDE) or "HDMI-A-1"
     hl.exec_cmd(
         "awww-daemon & sleep 1 && awww img -o " .. main .. " " .. walls .. "wall.png" .. grow ..
